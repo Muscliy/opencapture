@@ -19,7 +19,7 @@ for(const type of ['bug','request'])for(const manual of [false,true])test(`${typ
   if(route.request().url().endsWith('/screenshots')){uploads++;await route.fulfill({json:{screenshot_ref:'e'.repeat(32)}});return;}
   bodies.push(route.request().postDataJSON());await route.fulfill(bodies.length===1?{status:503,json:{error:'storage_unavailable'}}:{json:{id:41}});
  });
- const page=await editor(context,extensionId);await expect(page.locator('[name=assignee] option').first()).toHaveText('项目负责人：合成负责人（默认）');
+ const page=await editor(context,extensionId);await expect(page.locator('[name=assignee] option').first()).toHaveText('合成负责人');
  await expect(page.locator('[name=assignee]')).toHaveValue('');if(manual)await page.locator('[name=assignee]').selectOption('22');
  await page.locator('[name=description]').fill('合成描述');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toContainText('503');
  await expect(page.locator('[name=assignee]')).toHaveValue(manual?'22':'');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toHaveText('已提交 #41');
@@ -45,7 +45,7 @@ test('project, server and authorization changes clear selection and discard stal
  });
  const page=await editor(context,extensionId);await expect.poll(()=>pending).toBe(true);
  await serviceWorker.evaluate(async()=>{await chrome.storage.local.set({bugtagsSettings:{server:'https://assignee.example.test',projectCode:'beta',reporterName:'合成填报人'}});});
- await expect(page.locator('[name=assignee] option').first()).toHaveText('项目负责人：乙项目负责人（默认）');const late=page.waitForResponse(r=>r.url().includes('/alpha/assignees'));release();await(await late).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));await expect(page.locator('[name=assignee] option[value="22"]')).toHaveCount(0);
+ await expect(page.locator('[name=assignee] option').first()).toHaveText('乙项目负责人');const late=page.waitForResponse(r=>r.url().includes('/alpha/assignees'));release();await(await late).finished();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));await expect(page.locator('[name=assignee] option[value="22"]')).toHaveCount(0);
  await page.locator('[name=assignee]').selectOption('33');await serviceWorker.evaluate(async()=>{await chrome.storage.session.set({bugtagsToken:'changed-synthetic'});});await expect(page.locator('[name=assignee]')).toHaveValue('');
  await page.locator('[name=assignee]').selectOption('33');await serviceWorker.evaluate(async()=>{await chrome.storage.local.set({bugtagsSettings:{server:'https://new.example.test',projectCode:'beta',reporterName:'合成填报人'}});});await expect(page.locator('[name=assignee]')).toHaveValue('');await expect(page.locator('[name=assignee] option[value="33"]')).toHaveCount(0);
 });
@@ -56,8 +56,8 @@ for(const status of [404,401,500])test(`candidate ${status} allows only unselect
 });
 test('empty candidates have no guessed owner and denied loading makes no API request',async({context,serviceWorker,extensionId})=>{
  await setup(context,serviceWorker);await context.route(`${server}/**/assignees`,route=>route.fulfill({json:{assignees:[],default_assignee_id:null}}));
- const page=await editor(context,extensionId);await expect(page.locator('[name=assignee] option')).toHaveText(['项目负责人（默认）']);await expect(page.locator('#assigneeStatus')).toContainText('暂无可选开发人员');
- await page.evaluate(()=>{chrome.permissions.contains=async()=>false;chrome.permissions.request=async()=>false;});let calls=0;page.on('request',()=>calls++);await serviceWorker.evaluate(async()=>{await chrome.storage.session.set({bugtagsToken:'another-synthetic'});});await expect(page.locator('#assigneeStatus')).toContainText('未加载');await page.locator('#reloadAssignees').click();await expect(page.locator('#assigneeStatus')).toContainText('未加载');expect(calls).toBe(0);
+ const page=await editor(context,extensionId);await expect(page.locator('[name=assignee] option')).toHaveText(['']);await expect(page.locator('#assigneeStatus')).toBeEmpty();
+ await page.evaluate(()=>{chrome.permissions.contains=async()=>false;chrome.permissions.request=async()=>false;});let calls=0;page.on('request',()=>calls++);await serviceWorker.evaluate(async()=>{await chrome.storage.session.set({bugtagsToken:'another-synthetic'});});await expect(page.locator('#assigneeStatus')).toBeEmpty();await page.locator('#reloadAssignees').click();await expect(page.locator('#assigneeStatus')).toHaveText('未获服务器访问授权');expect(calls).toBe(0);
 });
 test('project_not_found is a project authorization warning rather than old-interface detection',async({context,serviceWorker,extensionId})=>{
  await setup(context,serviceWorker);await context.route(`${server}/**/assignees`,route=>route.fulfill({status:404,json:{error:'project_not_found'}}));const page=await editor(context,extensionId);await expect(page.locator('#assigneeStatus')).toContainText('项目或授权无效');await expect(page.locator('#assigneeStatus')).not.toContainText('暂不支持');

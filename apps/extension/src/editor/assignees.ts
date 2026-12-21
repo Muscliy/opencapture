@@ -10,7 +10,7 @@ export function installAssignees(form: HTMLFormElement) {
   let ready = false, busy = false, mustChoose = false;
   let selected: number | undefined;
   const updateDisabled = () => { select.disabled = busy || !ready; reload.hidden = busy; };
-  const defaults = () => { select.replaceChildren(new Option('项目负责人（默认）', '')); };
+  const defaults = () => { select.replaceChildren(new Option('', '')); };
   const permissionPattern = () => {
     const url = new URL(serverOrigin(settings!.server));
     return `${url.protocol}//${url.hostname}/*`;
@@ -26,13 +26,13 @@ export function installAssignees(form: HTMLFormElement) {
       // The explicit link calls request before any await, retaining the user gesture.
       const granted = allowRequest ? await chrome.permissions.request({ origins }) : await chrome.permissions.contains({ origins });
       if (ticket !== generation) return;
-      if (!granted) { status.textContent = mustChoose ? '请授权加载名单并重新选择经办人' : '未加载经办人；上报将按项目默认派发'; return; }
-      status.textContent = '正在加载经办人…';
+      if (!granted) { status.textContent = mustChoose ? '请授权访问服务器并重新选择经办人' : allowRequest ? '未获服务器访问授权' : ''; return; }
+      status.textContent = '';
       const list = await loadAssignees(config, authorization);
       if (ticket !== generation) return;
       const owner = list.assignees.find(person => person.id === list.default_assignee_id);
       defaults();
-      select.options[0]!.text = owner ? `项目负责人：${owner.name}（默认）` : '项目负责人（默认）';
+      select.options[0]!.text = owner?.name ?? '';
       for (const person of list.assignees) select.add(new Option(person.name, String(person.id)));
       if (mustChoose) {
         select.add(new Option('请重新选择经办人', 'invalid', true, true), 0);
@@ -42,13 +42,13 @@ export function installAssignees(form: HTMLFormElement) {
         else { mustChoose = true; select.add(new Option('请重新选择经办人', 'invalid', true, true), 0); select.options[0]!.disabled = true; }
       }
       ready = true;
-      status.textContent = mustChoose ? '经办人已不可用，请重新选择后上报' : list.assignees.length === 0 ? '暂无可选开发人员；上报将按项目默认派发' : owner ? '' : '未配置有效项目负责人；上报将按服务端默认规则派发';
+      status.textContent = mustChoose ? '经办人已不可用，请重新选择后上报' : '';
     } catch (error) {
       if (ticket !== generation) return;
       if (mustChoose || selected !== undefined) status.textContent = '无法加载经办人，请重试并重新选择后上报';
-      else if (error instanceof ReportHttpError && (error.status === 401 || error.code === 'project_not_found')) status.textContent = '项目或授权无效，请检查设置；未改选时保留默认派发';
-      else if (error instanceof ReportHttpError && [404, 405].includes(error.status)) status.textContent = '此服务暂不支持选择经办人；上报将按项目默认派发';
-      else status.textContent = '经办人加载失败；未改选时仍按项目默认派发，可重新加载';
+      else if (error instanceof ReportHttpError && (error.status === 401 || error.code === 'project_not_found')) status.textContent = '项目或授权无效，请检查设置';
+      else if (error instanceof ReportHttpError && [404, 405].includes(error.status)) status.textContent = '此服务暂不支持选择经办人';
+      else status.textContent = '经办人加载失败，请重试';
     } finally { if (ticket === generation) updateDisabled(); }
   }
   reload.addEventListener('click', event => { event.preventDefault(); if (!busy) void refresh(true); });
@@ -68,7 +68,7 @@ export function installAssignees(form: HTMLFormElement) {
       selected = undefined;
       defaults();
       updateDisabled();
-      status.textContent = '正在读取项目设置…';
+      status.textContent = '';
     },
     load() { void refresh(); },
     value() {
