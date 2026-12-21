@@ -51,3 +51,9 @@ npm test
 - 临时 API key 已从本次隔离库撤销，本地凭据文件已删除，端口 18898 的本次进程已停止。隔离库保留测试结果，不含客户或生产数据。真实阿里云 OSS、真实部署域 HTTPS 和人工权限弹窗未验证。
 
 可重跑浏览器集成测试：生成 E2E 构建后用 `BUGTAGS_LIVE_CREDENTIALS` 指向批准的临时测试配置 JSON（服务地址、项目代号、项目名称、使用人姓名和临时 token），执行 `npx playwright test e2e/bugtags.spec.ts`；不设置该变量时沿用模拟 HTTP 验证。凭据文件须放在忽略目录、限制读取权限并在测试后删除，禁止加入源码或交付包。
+
+### 可选附件及上报限流
+
+`assignees` 响应的 `capabilities.report_attachments` 包含 `max_files` 和 `max_bytes`。当前服务限制每次最多五个，单个 50 MiB。截图上传成功后，将每个文件作为 `application/octet-stream` 请求发送到 `/screenshots/{screenshot_ref}/attachments?attachment_ref={32位随机十六进制}`，以 `X-Bugtags-Filename` 传递 URL 编码的原文件名。报告 JSON 可携带 `attachment_refs` 数组。同一次重试复用截图和附件引用；服务确认提交后关闭编辑器。
+
+新上报会话服务端限额正常返回 429，包含 `Retry-After`。插件显示等待秒数，用户可以保留已上传截图及附件后手动重试。

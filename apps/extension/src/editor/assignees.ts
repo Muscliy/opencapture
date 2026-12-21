@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { loadAssignees, ReportHttpError, serverOrigin, type ReportSettings } from './bugtags-api';
+import { attachmentLimits, loadAssignees, ReportHttpError, serverOrigin, type AttachmentLimits, type ReportSettings } from './bugtags-api';
 
 /** Project-scoped, transient state; never persists candidates, selections or authorization. */
-export function installAssignees(form: HTMLFormElement, priorityCapability: (supported: boolean | undefined) => void = () => {}) {
+export function installAssignees(form: HTMLFormElement, priorityCapability: (supported: boolean | undefined) => void = () => {}, onAttachmentLimits: (limits: AttachmentLimits | undefined) => void = () => {}) {
   const select = form.elements.namedItem('assignee') as HTMLSelectElement;
   const status = document.getElementById('assigneeStatus')!;
   const reload = document.getElementById('reloadAssignees')!;
@@ -18,6 +18,7 @@ export function installAssignees(form: HTMLFormElement, priorityCapability: (sup
   async function refresh(allowRequest = false) {
     const ticket = ++generation;
     priorityCapability(undefined);
+    onAttachmentLimits(undefined);
     ready = false;
     updateDisabled();
     if (!settings?.projectCode || !settings.server || !token) { status.textContent = '完成设置与授权后可选择经办人'; return; }
@@ -32,6 +33,7 @@ export function installAssignees(form: HTMLFormElement, priorityCapability: (sup
       const list = await loadAssignees(config, authorization);
       if (ticket !== generation) return;
       priorityCapability(list.capabilities?.report_priority === true);
+      onAttachmentLimits(attachmentLimits(list.capabilities?.report_attachments));
       const owner = list.assignees.find(person => person.id === list.default_assignee_id);
       defaults();
       select.options[0]!.text = owner?.name ?? '';
@@ -64,6 +66,7 @@ export function installAssignees(form: HTMLFormElement, priorityCapability: (sup
     reset(config?: ReportSettings, authorization = '') {
       generation++;
       priorityCapability(undefined);
+    onAttachmentLimits(undefined);
       settings = config;
       token = authorization;
       ready = false;

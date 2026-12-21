@@ -2,7 +2,7 @@ import { openSettings } from '../chrome/open-settings';
 import { installAssignees } from './assignees';
 import { installPriority } from './priority';
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from './bugtags-api';
+import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings, type AttachmentLimits } from './bugtags-api';
 export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>, closeEditor: () => Promise<void>): void {
   const retry: ScreenshotRetry = {};
   const form = document.getElementById('bugtags') as HTMLFormElement;
@@ -11,13 +11,23 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
   const settingsLink = document.getElementById('openBugtagsSettings')!;
   const priority = installPriority(form);
-  const assignees = installAssignees(form, supported => priority.capability(supported));
+  const fileInput = form.elements.namedItem('attachments') as HTMLInputElement;
+  const attachmentStatus = document.getElementById('attachmentStatus')!;
+  let fileLimits: AttachmentLimits | undefined;
+  const refreshFiles = () => {
+    fileInput.disabled = busy || !fileLimits;
+    const files = Array.from(fileInput.files ?? []);
+    attachmentStatus.textContent = files.length ? `${files.length} 个文件 · ${Math.round(files.reduce((total, file) => total + file.size, 0) / 1024)} KB` : fileLimits ? `最多 ${fileLimits.max_files} 个，每个 ${Math.floor(fileLimits.max_bytes / 1024 / 1024)} MB` : '服务暂未确认附件支持';
+  };
+  const assignees = installAssignees(form, supported => priority.capability(supported), limits => { fileLimits = limits; refreshFiles(); });
   let settingsVersion = 0;
   let settings: ReportSettings | undefined, token = '', reportType = 'bug', busy = false;
+  fileInput.addEventListener("change", refreshFiles);
   const loadSettings = async () => {
     const version = ++settingsVersion;
     // Invalidate old candidates immediately, before asynchronous storage reads.
     settings = undefined; token = '';
+    fileInput.value = "";
     priority.reset();
     assignees.reset();
     const [local, session] = await Promise.all([chrome.storage.local.get('bugtagsSettings'), chrome.storage.session.get('bugtagsToken')]);
@@ -52,6 +62,10 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     let submittedPriority;
     try { assigneeId = assignees.value(); submittedPriority = priority.value(); }
     catch (error) { status.textContent = (error as Error).message; return; }
+    const files = Array.from(fileInput.files ?? []);
+    if (files.length && (!fileLimits || files.length > fileLimits.max_files || files.some(file => file.size === 0 || file.size > fileLimits!.max_bytes))) {
+      status.textContent = '附件数量或大小超出限制，请重新选择'; return;
+    }
     const version = settingsVersion;
     busy = true;
     button.disabled = true;
@@ -60,7 +74,8 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     description.disabled = true;
     assignees.setBusy(true);
     priority.setBusy(true);
-    status.textContent = '正在上传截图并上报…';
+    refreshFiles();
+    status.textContent = '正在上传截图及附件并上报…';
     const permission = chrome.permissions.request({ origins: [`${origin}/*`] });
     void (async () => {
       let submitted = false;
@@ -71,18 +86,19 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
           if (version !== settingsVersion) return Promise.reject(new Error('项目或授权已改变，请检查后重新上报'));
           return fetch(input, init);
         };
-        const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, scopedFetch, retry, assigneeId, submittedPriority);
+        const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, scopedFetch, retry, assigneeId, submittedPriority, files);
         if (version !== settingsVersion) throw new Error('项目或授权已改变，请确认原项目的提交结果');
         status.textContent = `已提交 #${id}`;
         submitted = true;
         description.value = '';
+        fileInput.value = "";
         try { await closeEditor(); }
         catch { status.textContent = `已提交 #${id}，请手动关闭窗口`; }
       } catch (error) {
         if (version === settingsVersion && error instanceof ReportHttpError && ['invalid_assignee', 'invalid_assignee_id'].includes(error.code ?? '')) assignees.rejectSelection();
         status.textContent = error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '上报失败，请检查服务器连接与授权后重试';
       }
-      finally { if (!submitted) { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); priority.setBusy(false); form.removeAttribute('aria-busy'); } }
+      finally { if (!submitted) { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); priority.setBusy(false); refreshFiles(); form.removeAttribute('aria-busy'); } }
     })();
   });
 }

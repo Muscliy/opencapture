@@ -780,6 +780,7 @@
       <div class="assignee-field"><label for="reportAssignee">经办人</label><div class="assignee-controls"><select id="reportAssignee" name="assignee" aria-describedby="assigneeStatus"><option value=""></option></select><a id="reloadAssignees" href="#" aria-label="刷新经办人" title="刷新经办人"><span aria-hidden="true">↻</span></a></div><span id="assigneeStatus" role="status"></span></div>
       <div class="assignee-field"><label for="reportPriority">优先级</label><select id="reportPriority" name="priority" aria-describedby="priorityStatus" disabled><option value="highest">最高</option><option value="high">高</option><option value="medium" selected>中</option><option value="low">低</option><option value="lowest">最低</option></select><span id="priorityStatus" role="status">优先级能力未确认，暂不可选择</span></div>
       <textarea name="description" aria-label="描述" placeholder="请输入描述" rows="3" required maxlength="5000" style="display:block;width:100%;box-sizing:border-box"></textarea>
+      <div class="assignee-field"><label for="reportAttachments">附件</label><input type="file" id="reportAttachments" name="attachments" multiple disabled aria-describedby="attachmentStatus"/><span id="attachmentStatus" role="status">服务暂未确认附件支持</span></div>
       <output id="bugtagsStatus" role="status"></output>
       <a id="openBugtagsSettings" href="options.html" hidden>打开设置</a>
       <button id="submitReport" type="submit">上报</button>

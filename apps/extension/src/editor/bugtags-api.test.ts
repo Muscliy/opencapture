@@ -105,3 +105,40 @@ it('rejects malformed priority before any upload',async()=>{
   // @ts-expect-error Validate untyped runtime callers as well as TypeScript callers.
   await expect(submitReport(settings,'synthetic','bug','描述',new Uint8Array([1]),1,1,request,{},undefined,'urgent')).rejects.toThrow('优先级');expect(request).not.toHaveBeenCalled();
 });
+
+
+it('uploads attachments once and retains them across a report retry', async () => {
+  const files = [new File(['contents'], '日志.txt'), new File(['second'], 'data.csv')];
+  const calls: string[] = [];
+  const expectedRefs: string[] = [];
+  let reports = 0;
+  const retry = {};
+  const request = vi.fn(async (url: string, init: RequestInit) => {
+    calls.push(url);
+    if (url.endsWith('/screenshots')) return Response.json({ screenshot_ref: 'a'.repeat(32) });
+    if (url.includes('/attachments?')) {
+      const ref = new URL(url).searchParams.get('attachment_ref')!;
+      expect((init.headers as Record<string, string>)['X-Bugtags-Filename']).toBe(encodeURIComponent(files[expectedRefs.length]!.name));
+      expect(init.body).toBe(files[expectedRefs.length]);
+      expectedRefs.push(ref);
+      return Response.json({ attachment_ref: ref });
+    }
+    expect(JSON.parse(String(init.body)).attachment_refs).toEqual(expectedRefs);
+    return ++reports === 1 ? Response.json({ error: 'storage_unavailable' }, { status: 503 }) : Response.json({ id: 71 });
+  }) as typeof fetch;
+  const send = () => submitReport(settings, 'synthetic', 'bug', '描述', new Uint8Array([1]), 1, 1, request, retry, undefined, undefined, files);
+  await expect(send()).rejects.toThrow('503');
+  expect(await send()).toBe(71);
+  expect(calls.filter(url => url.includes('/attachments?'))).toHaveLength(2);
+  expect(calls.filter(url => url.endsWith('/screenshots'))).toHaveLength(1);
+});
+
+it('shows server retry interval and rejects excessive attachment count before networking', async () => {
+  const response = new Response(JSON.stringify({ error: 'upload_rate_limited' }), { status: 429, headers: { 'Retry-After': '10' } });
+  const request = vi.fn(async () => response) as typeof fetch;
+  await expect(submitReport(settings, 'synthetic', 'bug', '描述', new Uint8Array([1]), 1, 1, request)).rejects.toThrow('10 秒');
+  const files = Array.from({ length: 6 }, () => new File(['x'], 'x.txt'));
+  const notCalled = vi.fn() as typeof fetch;
+  await expect(submitReport(settings, 'synthetic', 'bug', '描述', new Uint8Array([1]), 1, 1, notCalled, {}, undefined, undefined, files)).rejects.toThrow('最多');
+  expect(notCalled).not.toHaveBeenCalled();
+});
