@@ -4,9 +4,9 @@
 
 编辑器预览区外新增配置、问题/需求类型与多行描述。项目名称、姓名及服务地址、项目代号保存在扩展本地；限期 API key 仅留当前页面，关闭后需重新输入。提交时显式申请所配置服务的权限，先发送标记后的 PNG，再单独发送描述和截图引用。没有经办人字段或 OSS 密钥。原截图、裁剪、标注、导出路径保留。
 
-管理员提供 HTTPS 服务源地址、项目代号及限期成员 API key；使用者填写项目名称和使用人姓名。仅本地测试允许 localhost/127.0.0.1 的 HTTP。服务端必须核对身份、项目成员及公司。当前按协调提供的两步契约实现，未取得服务端实际 API.md 文件或真实测试账号。
+管理员提供 HTTPS 服务源地址、项目代号及限期成员 API key；使用者填写项目名称和使用人姓名。仅本地测试允许 localhost/127.0.0.1 的 HTTP。服务端必须核对身份、项目成员及公司。已只读核对服务端实际契约 `/Users/leehu/orca/workspaces/yabo_platform/odoo-web/custom_addons/customer_bugtags/docs/API.md`，使用独立库内新建测试账号完成本地接入。
 
-接口：`POST /customer_bugtags/v1/projects/{project_code}/screenshots`，PNG 原始正文；然后 `POST /customer_bugtags/v1/projects/{project_code}/reports`，JSON 字段为 `project_name, reporter_name, report_type, description, screenshot_ref`。类型值 `bug/request`。截图最多 8 MiB、单边 8192、2000 万像素。非成功响应不清空描述；上传失败不创建报告；超时 30 秒。无自动重试，用户手动重试依赖服务端同截图同报文幂等。服务端代理上传私有 OSS，扩展不直接连接 OSS。
+接口：`POST /customer_bugtags/v1/projects/{project_code}/screenshots`，PNG 原始正文；然后 `POST /customer_bugtags/v1/projects/{project_code}/reports`，JSON 字段为 `project_name, reporter_name, report_type, description, screenshot_ref`。类型值 `bug/request`。截图最多 8 MiB、单边 8192、2000 万像素。非成功响应不清空描述；上传失败不创建报告；超时 30 秒。无自动重试；报告请求失败时在当前编辑器内存中保留原截图引用，同截图同凭据手动重试复用该引用，收到报告回执后清除。关闭页面会丢弃未完成引用。项目、姓名、描述分别限制 120、256、5000 个字符；这些上限使 JSON 小于 64 KiB。服务端代理上传私有 OSS，扩展不直接连接 OSS。
 
 构建在 `apps/extension` 执行：
 
@@ -34,3 +34,18 @@ npm test
 - 普通 `npm run build`：通过，最终 dist 不含测试 `<all_urls>` 常驻权限，打包前重新生成。
 - 首次检查因未生成 WASM、缺少 Rollup arm64 optional 依赖和 Chromium 版本而失败，补齐本机构建工具后重跑通过；锁文件及生产依赖声明未改。
 - `git diff --check`：通过。真实服务端、OSS、账号鉴权与人工点击权限弹窗未验证。未在用户日常浏览器安装或操作演示数据、生产数据。
+
+
+## 实际契约联调续办
+
+本次仅在插件仓库修正文本限额与截图引用重试，未修改服务端源码。服务端鉴权范围 `customer_bugtags`，API key 限期发放；项目名和姓名由服务端核对，当前错误页使用 HTTP 状态反馈，保留描述供修正重试。错误码已对照实际 API.md 的 400/401/404/409/413/415/422/503；未新增额外字段或经办人输入。
+
+隔离环境：全新 PostgreSQL 库 `bugtags_extension_edbc20261221`，回环端口 `18898`，独立数据目录位于插件 `artifacts/integration-data/`。没有复用演示库或其他 worker 的 Scrum 测试库。首次安装缺少 OSS SDK 导入路径，补上服务端现有 `.local/bugtags/deps` 后安装成功；使用新建项目成员和一小时临时密钥，内存 OSS 替身仅在本次进程内替换，不改任何服务端文件。
+
+- 真实 Chromium 扩展 → 服务端 HTTP → 独立数据库：1 项端到端通过，真实截图、矩形标注与多行描述写入上报，数据库确认类型为问题且默认经办人已赋值。测试构建有预授予域权限；此项未拦截网络，OSS 使用内存替身。
+- 独立真实 HTTP 验证：PNG 上传 201、需求报告创建 201、同引用同报文重试 200 且 ID 不变、修改报文 409、无效密钥 401、姓名不匹配 422。
+- 单元测试：19 个文件共 167 项通过，新增报告响应丢失后的引用复用与文本超限提前阻止；类型检查和普通构建通过。
+- 普通构建可选域权限探针：申请前无权限，真实用户手势调用后等待原生批准，权限仍未授予；无头 Chromium 无法点击原生弹窗。先用 E2E 构建探针曾因其删除 optional 权限得到“Only permissions specified in the manifest may be requested”，已改用普通构建重新核对，不将该错误视为产品故障。原生弹窗批准与拒绝仍待人工验收。
+- 临时 API key 已从本次隔离库撤销，本地凭据文件已删除，端口 18898 的本次进程已停止。隔离库保留测试结果，不含客户或生产数据。真实阿里云 OSS、真实部署域 HTTPS 和人工权限弹窗未验证。
+
+可重跑浏览器集成测试：生成 E2E 构建后用 `BUGTAGS_LIVE_CREDENTIALS` 指向批准的临时测试配置 JSON（服务地址、项目代号、项目名称、使用人姓名和临时 token），执行 `npx playwright test e2e/bugtags.spec.ts`；不设置该变量时沿用模拟 HTTP 验证。凭据文件须放在忽略目录、限制读取权限并在测试后删除，禁止加入源码或交付包。

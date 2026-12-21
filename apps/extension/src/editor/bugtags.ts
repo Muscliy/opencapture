@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { serverOrigin, submitReport, type ReportSettings } from "./bugtags-api";
+import { serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from "./bugtags-api";
 
 export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>): void {
+  const retry: ScreenshotRetry = {};
   const form = document.getElementById("bugtags") as HTMLFormElement;
   const status = document.getElementById("bugtagsStatus")!;
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -25,7 +26,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
         await chrome.storage.local.set({ bugtagsSettings: settings });
         status.textContent = "正在上传截图并提交…";
         const { png, width, height } = await capture();
-        const id = await submitReport(settings, field("token").value, field("reportType").value, field("description").value, png, width, height);
+        const id = await submitReport(settings, field("token").value, field("reportType").value, field("description").value, png, width, height, fetch, retry);
         status.textContent = `已提交 #${id}`;
         field("description").value = "";
       } catch (error) { status.textContent = error instanceof Error ? error.message : "上报失败，请重试"; }

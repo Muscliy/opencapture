@@ -28,3 +28,23 @@ describe("Bugtags report transport", () => {
     expect(serverOrigin("http://localhost:8069")).toBe("http://localhost:8069");
   });
 });
+
+it("keeps the screenshot reference after a lost report response", async () => {
+  const retry = {};
+  let uploads = 0, reports = 0;
+  const request = vi.fn(async (url: string) => {
+    if (url.endsWith("/screenshots")) { uploads++; return new Response(JSON.stringify({ screenshot_ref: "b".repeat(32) }), { status: 201 }); }
+    reports++;
+    if (reports === 1) throw new Error("connection lost");
+    return new Response(JSON.stringify({ id: 18 }), { status: 200 });
+  }) as typeof fetch;
+  const send = () => submitReport(settings, "test", "bug", "描述", new Uint8Array([1]), 10, 10, request, retry);
+  await expect(send()).rejects.toThrow("connection lost");
+  expect(await send()).toBe(18);
+  expect(uploads).toBe(1);
+});
+it("checks report lengths before upload", async () => {
+  const request = vi.fn() as typeof fetch;
+  await expect(submitReport(settings, "test", "bug", "x".repeat(5001), new Uint8Array([1]), 10, 10, request)).rejects.toThrow("长度");
+  expect(request).not.toHaveBeenCalled();
+});
