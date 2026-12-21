@@ -85,3 +85,23 @@ it('rejects an invalid explicit ID before any upload',async()=>{
   const request=vi.fn() as typeof fetch;
   await expect(submitReport(settings,'synthetic','bug','描述',new Uint8Array([1]),1,1,request,{},0)).rejects.toThrow('经办人');expect(request).not.toHaveBeenCalled();
 });
+
+it.each(['highest','high','medium','low','lowest'] as const)('sends priority %s and validates the original accepted value rather than the current backend value',async priority=>{
+  const bodies:string[]=[];
+  const request=vi.fn(async(url:string,init:RequestInit)=>url.endsWith('/screenshots')?Response.json({screenshot_ref:'e'.repeat(32)}):(bodies.push(String(init.body)),Response.json({id:50,priority:'lowest',accepted_priority:priority}))) as typeof fetch;
+  expect(await submitReport(settings,'synthetic','bug','描述',new Uint8Array([1]),1,1,request,{},undefined,priority)).toBe(50);expect(JSON.parse(bodies[0]!).priority).toBe(priority);
+});
+it('keeps the original priority and screenshot reference after a mismatched receipt',async()=>{
+  let reports=0,uploads=0;const bodies:string[]=[];const retry={};
+  const request=vi.fn(async(url:string,init:RequestInit)=>{if(url.endsWith('/screenshots')){uploads++;return Response.json({screenshot_ref:'f'.repeat(32)});}bodies.push(String(init.body));reports++;return Response.json({id:51,priority:'low',accepted_priority:reports===1?'low':'high'});}) as typeof fetch;
+  const send=()=>submitReport(settings,'synthetic','request','描述',new Uint8Array([1]),1,1,request,retry,undefined,'high');await expect(send()).rejects.toThrow('优先级回执不一致');expect(await send()).toBe(51);expect(uploads).toBe(1);expect(bodies[0]).toBe(bodies[1]);
+});
+it.each([[400,'invalid_priority'],[409,'screenshot_already_submitted'],[400,'invalid_report']] as const)('does not downgrade or retry automatically after %s %s',async(status,code)=>{
+  let reports=0;const request=vi.fn(async(url:string,init:RequestInit)=>{if(url.endsWith('/screenshots'))return Response.json({screenshot_ref:'b'.repeat(32)});reports++;expect(JSON.parse(String(init.body)).priority).toBe('high');return Response.json({error:code},{status});}) as typeof fetch;
+  await expect(submitReport(settings,'synthetic','bug','描述',new Uint8Array([1]),1,1,request,{},undefined,'high')).rejects.toMatchObject({status,code});expect(reports).toBe(1);
+});
+it('rejects malformed priority before any upload',async()=>{
+  const request=vi.fn() as typeof fetch;
+  // @ts-expect-error Validate untyped runtime callers as well as TypeScript callers.
+  await expect(submitReport(settings,'synthetic','bug','描述',new Uint8Array([1]),1,1,request,{},undefined,'urgent')).rejects.toThrow('优先级');expect(request).not.toHaveBeenCalled();
+});

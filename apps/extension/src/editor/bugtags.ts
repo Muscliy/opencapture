@@ -1,5 +1,6 @@
 import { openSettings } from '../chrome/open-settings';
 import { installAssignees } from './assignees';
+import { installPriority } from './priority';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from './bugtags-api';
 export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>): void {
@@ -9,13 +10,15 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   const description = form.elements.namedItem('description') as HTMLTextAreaElement;
   const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
   const settingsLink = document.getElementById('openBugtagsSettings')!;
-  const assignees = installAssignees(form);
+  const priority = installPriority(form);
+  const assignees = installAssignees(form, supported => priority.capability(supported));
   let settingsVersion = 0;
   let settings: ReportSettings | undefined, token = '', reportType = 'bug', busy = false;
   const loadSettings = async () => {
     const version = ++settingsVersion;
     // Invalidate old candidates immediately, before asynchronous storage reads.
     settings = undefined; token = '';
+    priority.reset();
     assignees.reset();
     const [local, session] = await Promise.all([chrome.storage.local.get('bugtagsSettings'), chrome.storage.session.get('bugtagsToken')]);
     if (version !== settingsVersion) return;
@@ -46,7 +49,8 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     catch { status.textContent = '服务器地址无效，请检查设置'; settingsLink.hidden = false; return; }
     const submittedSettings = { ...settings }, submittedToken = token;
     let assigneeId: number | undefined;
-    try { assigneeId = assignees.value(); }
+    let submittedPriority;
+    try { assigneeId = assignees.value(); submittedPriority = priority.value(); }
     catch (error) { status.textContent = (error as Error).message; return; }
     const version = settingsVersion;
     busy = true;
@@ -55,6 +59,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     form.setAttribute('aria-busy', 'true');
     description.disabled = true;
     assignees.setBusy(true);
+    priority.setBusy(true);
     status.textContent = '正在上传截图并上报…';
     const permission = chrome.permissions.request({ origins: [`${origin}/*`] });
     void (async () => {
@@ -65,7 +70,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
           if (version !== settingsVersion) return Promise.reject(new Error('项目或授权已改变，请检查后重新上报'));
           return fetch(input, init);
         };
-        const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, scopedFetch, retry, assigneeId);
+        const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, scopedFetch, retry, assigneeId, submittedPriority);
         if (version !== settingsVersion) throw new Error('项目或授权已改变，请确认原项目的提交结果');
         status.textContent = `已提交 #${id}`;
         description.value = '';
@@ -73,7 +78,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
         if (version === settingsVersion && error instanceof ReportHttpError && ['invalid_assignee', 'invalid_assignee_id'].includes(error.code ?? '')) assignees.rejectSelection();
         status.textContent = error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '上报失败，请检查服务器连接与授权后重试';
       }
-      finally { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); form.removeAttribute('aria-busy'); }
+      finally { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); priority.setBusy(false); form.removeAttribute('aria-busy'); }
     })();
   });
 }

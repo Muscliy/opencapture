@@ -2,7 +2,7 @@
 import { loadAssignees, ReportHttpError, serverOrigin, type ReportSettings } from './bugtags-api';
 
 /** Project-scoped, transient state; never persists candidates, selections or authorization. */
-export function installAssignees(form: HTMLFormElement) {
+export function installAssignees(form: HTMLFormElement, priorityCapability: (supported: boolean | undefined) => void = () => {}) {
   const select = form.elements.namedItem('assignee') as HTMLSelectElement;
   const status = document.getElementById('assigneeStatus')!;
   const reload = document.getElementById('reloadAssignees')!;
@@ -17,6 +17,7 @@ export function installAssignees(form: HTMLFormElement) {
   };
   async function refresh(allowRequest = false) {
     const ticket = ++generation;
+    priorityCapability(undefined);
     ready = false;
     updateDisabled();
     if (!settings?.projectCode || !settings.server || !token) { status.textContent = '完成设置与授权后可选择经办人'; return; }
@@ -30,6 +31,7 @@ export function installAssignees(form: HTMLFormElement) {
       status.textContent = '';
       const list = await loadAssignees(config, authorization);
       if (ticket !== generation) return;
+      priorityCapability(list.capabilities?.report_priority === true);
       const owner = list.assignees.find(person => person.id === list.default_assignee_id);
       defaults();
       select.options[0]!.text = owner?.name ?? '';
@@ -61,6 +63,7 @@ export function installAssignees(form: HTMLFormElement) {
   return {
     reset(config?: ReportSettings, authorization = '') {
       generation++;
+      priorityCapability(undefined);
       settings = config;
       token = authorization;
       ready = false;
