@@ -115,7 +115,7 @@ async function openEditorWithBytes(
   bytes: Uint8Array,
   dpr: number,
   imageCount = 1,
-  source?: { url: string; capturedAt: number },
+  source?: { url: string; capturedAt: number; tabId?: number; windowId?: number },
 ): Promise<number | undefined> {
   await putBlob(EDITOR_IMAGE_BLOB_KEY, bytes);
   // The image's own dimensions travel ahead of its pixels. The editor cannot
@@ -137,7 +137,14 @@ async function openEditorWithBytes(
   if (source) {
     await ext.storage.session.set({ editorPageUrl: source.url, editorCapturedAt: source.capturedAt });
   }
-  const tab = await ext.tabs.create({ url: ext.runtime.getURL("editor.html") });
+  const [activeTab] = await ext.tabs.query({ active: true, currentWindow: true });
+  const openerTabId = source?.tabId ?? activeTab?.id;
+  const windowId = source?.windowId ?? activeTab?.windowId;
+  const tab = await ext.tabs.create({
+    url: ext.runtime.getURL("editor.html"),
+    ...(openerTabId === undefined ? {} : { openerTabId }),
+    ...(windowId === undefined ? {} : { windowId }),
+  });
   return tab.id;
 }
 
@@ -397,7 +404,7 @@ async function handleRequest(request: PopupRequest): Promise<PopupResponse> {
         // Route through the editor so the user can crop and pick PNG/PDF
         // before anything is written to disk, instead of downloading
         // sight-unseen.
-        await openEditorWithBytes(images[0]!, report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now() });
+        await openEditorWithBytes(images[0]!, report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now(), tabId: tab.id!, windowId: tab.windowId });
         openedEditor = true;
       }
       await setLastCaptureUi({ report, openedEditor });
@@ -409,7 +416,7 @@ async function handleRequest(request: PopupRequest): Promise<PopupResponse> {
     case "captureVisible": {
       const tab = await getCaptureTab(request.detached);
       const { report, images } = await captureVisibleOnly(tab.windowId, tab.id);
-      await openEditorWithBytes(images[0]!, report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now() });
+      await openEditorWithBytes(images[0]!, report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now(), tabId: tab.id!, windowId: tab.windowId });
       await setLastCaptureUi({ report, openedEditor: true });
       await rememberInHistory(tab, report, images[0]!);
       await bumpUsageCount();
@@ -429,7 +436,7 @@ async function handleRequest(request: PopupRequest): Promise<PopupResponse> {
       if (!outcome) {
         return { ok: true, cancelled: true };
       }
-      await openEditorWithBytes(outcome.images[0]!, outcome.report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now() });
+      await openEditorWithBytes(outcome.images[0]!, outcome.report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now(), tabId: tab.id!, windowId: tab.windowId });
       await setLastCaptureUi({ report: outcome.report, openedEditor: true });
       await rememberInHistory(tab, outcome.report, outcome.images[0]!);
       await bumpUsageCount();

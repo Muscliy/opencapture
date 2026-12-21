@@ -4,7 +4,11 @@ test('visible single-page description, required feedback, busy guard and idempot
     await chrome.storage.local.set({bugtagsSettings:{server:'https://single.example.test',projectCode:'test',reporterName:'测试'}});
     await chrome.storage.session.set({bugtagsToken:'synthetic-test-only',bugtagsReportType:'request'});
   });
-  const page=await context.newPage();await page.goto(`chrome-extension://${extensionId}/editor.html`);
+  const source = await context.newPage();
+  await source.goto('http://localhost:8934/ruler-3000.html');
+  await source.bringToFront();
+  const sourceId = await serviceWorker.evaluate(async () => (await chrome.tabs.query({active:true,currentWindow:true}))[0]!.id!);
+  const [page] = await Promise.all([context.waitForEvent('page'), serviceWorker.evaluate(async ({sourceId,extensionId}) => { await chrome.tabs.create({url:`chrome-extension://${extensionId}/editor.html`, openerTabId:sourceId}); }, {sourceId,extensionId})]);
   await page.evaluate(()=>{const canvas=document.querySelector('#canvas') as HTMLCanvasElement;canvas.width=100;canvas.height=100;canvas.getContext('2d')!.fillRect(0,0,10,10);document.querySelector('#canvasStack')!.classList.remove('loading');(window as unknown as {permissions:number}).permissions=0;chrome.permissions.request=async()=>{(window as unknown as {permissions:number}).permissions++;return true};});
   const button=page.locator('#submitReport');
   await expect(button).toBeEnabled();
@@ -40,8 +44,9 @@ test('visible single-page description, required feedback, busy guard and idempot
   expect(uploads).toBe(1);expect(reports).toBe(1);
   release();await expect(page.locator('#bugtagsStatus')).toContainText('503');
   await expect(button).toBeEnabled();await expect(page.locator('[name=description]')).toHaveValue('合成描述');
-  await button.click();await expect(page.locator('#bugtagsStatus')).toHaveText('已提交 #42');
+  await button.click();await expect.poll(()=>page.isClosed(),{timeout:20000}).toBe(true);
   expect(uploads).toBe(1);expect(reports).toBe(2);
+  expect(await serviceWorker.evaluate(async id => (await chrome.tabs.get(id)).active, sourceId)).toBe(true);
 });
 test('closing an editor without submitting sends no upload',async({context,extensionId})=>{
   let requests=0;context.on('request',request=>{if(request.url().includes('/customer_bugtags/'))requests++});

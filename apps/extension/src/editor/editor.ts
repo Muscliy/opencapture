@@ -1734,7 +1734,7 @@ undoBtn.addEventListener("click", undo);
 redoBtn.addEventListener("click", redo);
 refreshHistoryUi();
 
-document.getElementById("closeEditor")!.addEventListener("click", async () => {
+async function closeEditor(): Promise<void> {
   // window.close() alone can silently no-op for a tab this document didn't
   // itself open via window.open() — which is exactly how the editor tab
   // gets created (chrome.tabs.create() from the background service
@@ -1743,11 +1743,17 @@ document.getElementById("closeEditor")!.addEventListener("click", async () => {
   // opened some other way).
   const tab = await ext.tabs.getCurrent();
   if (tab?.id !== undefined) {
+    if (tab.active && tab.openerTabId !== undefined) {
+      try { await ext.tabs.update(tab.openerTabId, { active: true }); }
+      catch { /* The source tab may have been closed. Chrome selects another tab. */ }
+    }
     await ext.tabs.remove(tab.id);
   } else {
     window.close();
   }
-});
+}
+
+document.getElementById("closeEditor")!.addEventListener("click", () => { void closeEditor(); });
 
 document.getElementById("splitNoticeClose")!.addEventListener("click", () => {
   document.getElementById("splitNotice")!.classList.remove("visible");
@@ -2345,4 +2351,4 @@ installBugtags(async () => {
   if (document.getElementById("canvasStack")!.classList.contains("loading")) throw new Error("请等待截图加载完成");
   if (pendingShape) commitPendingShape();
   return { png: await canvasPngBytes(), width: canvas.width, height: canvas.height };
-});
+}, closeEditor);

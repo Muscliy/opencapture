@@ -3,7 +3,7 @@ import { installAssignees } from './assignees';
 import { installPriority } from './priority';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from './bugtags-api';
-export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>): void {
+export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>, closeEditor: () => Promise<void>): void {
   const retry: ScreenshotRetry = {};
   const form = document.getElementById('bugtags') as HTMLFormElement;
   const status = document.getElementById('bugtagsStatus')!;
@@ -63,6 +63,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     status.textContent = '正在上传截图并上报…';
     const permission = chrome.permissions.request({ origins: [`${origin}/*`] });
     void (async () => {
+      let submitted = false;
       try {
         if (!await permission) throw new Error('需要允许连接上报服务');
         const image = await capture();
@@ -73,12 +74,15 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
         const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, scopedFetch, retry, assigneeId, submittedPriority);
         if (version !== settingsVersion) throw new Error('项目或授权已改变，请确认原项目的提交结果');
         status.textContent = `已提交 #${id}`;
+        submitted = true;
         description.value = '';
+        try { await closeEditor(); }
+        catch { status.textContent = `已提交 #${id}，请手动关闭窗口`; }
       } catch (error) {
         if (version === settingsVersion && error instanceof ReportHttpError && ['invalid_assignee', 'invalid_assignee_id'].includes(error.code ?? '')) assignees.rejectSelection();
         status.textContent = error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '上报失败，请检查服务器连接与授权后重试';
       }
-      finally { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); priority.setBusy(false); form.removeAttribute('aria-busy'); }
+      finally { if (!submitted) { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); priority.setBusy(false); form.removeAttribute('aria-busy'); } }
     })();
   });
 }

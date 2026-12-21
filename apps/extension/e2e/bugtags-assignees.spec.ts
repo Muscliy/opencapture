@@ -22,7 +22,7 @@ for(const type of ['bug','request'])for(const manual of [false,true])test(`${typ
  const page=await editor(context,extensionId);await expect(page.locator('[name=assignee] option').first()).toHaveText('合成负责人');
  await expect(page.locator('[name=assignee]')).toHaveValue('');if(manual)await page.locator('[name=assignee]').selectOption('22');
  await page.locator('[name=description]').fill('合成描述');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toContainText('503');
- await expect(page.locator('[name=assignee]')).toHaveValue(manual?'22':'');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toHaveText('已提交 #41');
+ await expect(page.locator('[name=assignee]')).toHaveValue(manual?'22':'');await page.locator('#submitReport').click();await expect.poll(()=>page.isClosed(),{timeout:20000}).toBe(true);
  expect(uploads).toBe(1);expect(bodies).toHaveLength(2);expect(bodies[0]).toEqual(bodies[1]);expect(bodies[0]).toMatchObject({report_type:type,reporter_name:'合成填报人',description:'合成描述'});
  if(manual)expect(bodies[0]!.assignee_id).toBe(22);else expect(bodies[0]).not.toHaveProperty('assignee_id');
 });
@@ -35,7 +35,7 @@ test('422 refreshes candidates and requires an explicit new choice, never silent
  });
  const page=await editor(context,extensionId);await expect(page.locator('[name=assignee]')).toBeEnabled();await page.locator('[name=assignee]').selectOption('22');await page.locator('[name=description]').fill('合成描述');await page.locator('#submitReport').click();
  await expect(page.locator('#bugtagsStatus')).toHaveText('经办人已不可用，请重新选择');await expect(page.locator('[name=assignee]')).toHaveValue('invalid');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toContainText('重新加载并选择');expect(reports).toBe(1);
- await page.locator('[name=assignee]').selectOption('');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toHaveText('已提交 #42');expect(reports).toBe(2);
+ await page.locator('[name=assignee]').selectOption('');await page.locator('#submitReport').click();await expect.poll(()=>page.isClosed(),{timeout:20000}).toBe(true);expect(reports).toBe(2);
 });
 test('project, server and authorization changes clear selection and discard stale candidates',async({context,serviceWorker,extensionId})=>{
  await setup(context,serviceWorker);let release:()=>void=()=>{},pending=false;
@@ -52,7 +52,7 @@ test('project, server and authorization changes clear selection and discard stal
 for(const status of [404,401,500])test(`candidate ${status} allows only unselected default`,async({context,serviceWorker,extensionId})=>{
  await setup(context,serviceWorker);let reports=0;
  await context.route(`${server}/**`,async route=>{if(route.request().url().endsWith('/assignees'))await route.fulfill({status,json:{error:'unavailable'}});else if(route.request().url().endsWith('/screenshots'))await route.fulfill({json:{screenshot_ref:'a'.repeat(32)}});else{reports++;expect(route.request().postDataJSON()).not.toHaveProperty('assignee_id');await route.fulfill({json:{id:43}});}});
- const page=await editor(context,extensionId);await expect(page.locator('#assigneeStatus')).toContainText(status===404?'暂不支持':status===401?'项目或授权无效':'加载失败');await page.locator('[name=description]').fill('合成描述');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toHaveText('已提交 #43');expect(reports).toBe(1);
+ const page=await editor(context,extensionId);await expect(page.locator('#assigneeStatus')).toContainText(status===404?'暂不支持':status===401?'项目或授权无效':'加载失败');await page.locator('[name=description]').fill('合成描述');await page.locator('#submitReport').click();await expect.poll(()=>page.isClosed(),{timeout:20000}).toBe(true);expect(reports).toBe(1);
 });
 test('empty candidates have no guessed owner and denied loading makes no API request',async({context,serviceWorker,extensionId})=>{
  await setup(context,serviceWorker);await context.route(`${server}/**/assignees`,route=>route.fulfill({json:{assignees:[],default_assignee_id:null}}));

@@ -72,11 +72,12 @@ for (const mode of ["selected", "full", "visible"]) for (const reportType of ["b
   await editor.locator('[name="description"]').fill('独立描述\n第二行');
   expect(bodies).toHaveLength(0);
   await editor.locator('button[type="submit"]').click();
-  await expect(editor.locator("#bugtagsStatus")).toHaveText(live ? /^已提交 #\d+$/ : "已提交 #23");
+  await expect.poll(() => editor.isClosed()).toBe(true);
+  expect(await serviceWorker.evaluate(async url => (await chrome.tabs.query({active:true,currentWindow:true}))[0]?.url === url, page.url())).toBe(true);
   if (live) return;
   expect(bodies[0]!.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
   expect(JSON.parse(bodies[1]!.toString())).not.toHaveProperty("project_name");
   expect(JSON.parse(bodies[1]!.toString()).report_type).toBe(reportType);
   expect(JSON.parse(bodies[1]!.toString()).description).toBe("独立描述\n第二行");
-  expect(await editor.evaluate(async () => JSON.stringify(await chrome.storage.local.get("bugtagsSettings")))).not.toContain("local-test-only");
+  expect(await serviceWorker.evaluate(async () => JSON.stringify(await chrome.storage.local.get("bugtagsSettings")))).not.toContain("local-test-only");
 });

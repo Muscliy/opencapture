@@ -24,13 +24,14 @@ test('300px non-overlapping report column preserves native pixels through fit, z
  await page.locator('#editorWorkspace').screenshot({path:test.info().outputPath('sidebar-narrow.png')});
  await expect.poll(()=>page.locator('#previewCanvas').evaluate(el=>el.clientWidth)).toBe(await page.locator('#canvas').evaluate(el=>el.clientWidth));
  await page.setViewportSize({width:1440,height:900});await noOverlap(true);
- let uploaded:Buffer|undefined;
- await context.route('https://sidebar.example.test/**',async route=>{if(route.request().url().endsWith('/screenshots')){uploaded=route.request().postDataBuffer()!;await route.fulfill({json:{screenshot_ref:'b'.repeat(32)}});}else await route.fulfill({json:{id:55}});});
- // Native 4.8M-pixel encoding can exceed Playwright's default 5s on a busy headed desktop.
- await page.locator('[name=description]').fill('大图侧栏合成');await page.locator('#submitReport').click();await expect(page.locator('#bugtagsStatus')).toHaveText('已提交 #55',{timeout:20000});
- const pixels=await page.evaluate(async bytes=>{const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));const c=new OffscreenCanvas(bitmap.width,bitmap.height),ctx=c.getContext('2d')!;ctx.drawImage(bitmap,0,0);const pixel=(x:number,y:number)=>Array.from(ctx.getImageData(x,y,1,1).data).slice(0,3);return{width:bitmap.width,height:bitmap.height,first:pixel(150,100),second:pixel(200,450),bottom:pixel(1500,2990)};},Array.from(uploaded!));
- expect(pixels).toEqual({width:1600,height:3000,first:[255,59,48],second:[255,59,48],bottom:[1,253,27]});
  await page.evaluate(()=>{chrome.downloads.download=async options=>{const bitmap=await createImageBitmap(await(await fetch(options.url)).blob());(window as unknown as {exportSize:number[]}).exportSize=[bitmap.width,bitmap.height];return 999;};(document.querySelector('#downloadPng') as HTMLButtonElement).click();});
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {exportSize:number[]}).exportSize)).toEqual([1600,3000]);
  await page.locator('#editorWorkspace').screenshot({path:test.info().outputPath('sidebar-wide.png')});
+ let uploaded:Buffer|undefined;
+ await context.route('https://sidebar.example.test/**',async route=>{if(route.request().url().endsWith('/screenshots')){uploaded=route.request().postDataBuffer()!;await route.fulfill({json:{screenshot_ref:'b'.repeat(32)}});}else await route.fulfill({json:{id:55}});});
+ // Native 4.8M-pixel encoding can exceed Playwright's default 5s on a busy headed desktop.
+ await page.locator('[name=description]').fill('大图侧栏合成');await page.locator('#submitReport').click();await expect.poll(()=>page.isClosed(),{timeout:20000}).toBe(true);
+ const pixels=await serviceWorker.evaluate(async bytes=>{const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}));const c=new OffscreenCanvas(bitmap.width,bitmap.height),ctx=c.getContext('2d')!;ctx.drawImage(bitmap,0,0);const pixel=(x:number,y:number)=>Array.from(ctx.getImageData(x,y,1,1).data).slice(0,3);return{width:bitmap.width,height:bitmap.height,first:pixel(150,100),second:pixel(200,450),bottom:pixel(1500,2990)};},Array.from(uploaded!));
+ expect(pixels).toEqual({width:1600,height:3000,first:[255,59,48],second:[255,59,48],bottom:[1,253,27]});
+
 });
