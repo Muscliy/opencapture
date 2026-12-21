@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "version": "1.0.6",
-  "description": "__MSG_description__",
+  "description": "\u676d\u5dde\u6cf0\u6e90\u5408\u5ba2\u6237\u95ee\u9898\u5bf9\u63a5\u63d2\u4ef6",
   "default_locale": "en",
   "action": {
     "default_popup": "popup.html",
@@ -11,7 +11,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "TYH Capture"
+    "default_title": "泰源合 Clipper"
   },
   "icons": {
     "16": "icons/icon16.png",

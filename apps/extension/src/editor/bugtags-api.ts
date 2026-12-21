@@ -2,7 +2,6 @@
 export interface ReportSettings {
   server: string;
   projectCode: string;
-  projectName: string;
   reporterName: string;
 }
 export function serverOrigin(value: string): string {
@@ -14,8 +13,8 @@ export function serverOrigin(value: string): string {
 export interface ScreenshotRetry { identity?: string; png?: Uint8Array; reference?: string }
 export async function submitReport(settings: ReportSettings, token: string, type: string, description: string, png: Uint8Array, width: number, height: number, request: typeof fetch = fetch, retry: ScreenshotRetry = {}): Promise<number> {
   const origin = serverOrigin(settings.server);
-  if (!settings.projectCode.trim() || !settings.projectName.trim() || !settings.reporterName.trim() || !token.trim() || !description.trim()) throw new Error("请填写配置与描述");
-  if (Array.from(settings.projectName.trim()).length > 120 || Array.from(settings.reporterName.trim()).length > 256 || Array.from(description.trim()).length > 5000) throw new Error("项目、姓名或描述超出长度限制");
+  if (!settings.projectCode.trim() || !settings.reporterName.trim() || !token.trim() || !description.trim()) throw new Error("请填写配置与描述");
+  if (Array.from(settings.reporterName.trim()).length > 256 || Array.from(description.trim()).length > 5000) throw new Error("项目、姓名或描述超出长度限制");
   if (!["bug", "request"].includes(type)) throw new Error("请选择问题或需求");
   if (png.length > 8 * 1024 * 1024 || width > 8192 || height > 8192 || width * height > 20000000 || width < 1 || height < 1) throw new Error("截图超出上报限制，请先裁剪");
   const base = `${origin}/customer_bugtags/v1/projects/${encodeURIComponent(settings.projectCode)}`;
@@ -36,7 +35,7 @@ export async function submitReport(settings: ReportSettings, token: string, type
     if (!/^[a-f0-9]{32}$/.test(screenshot.screenshot_ref)) throw new Error("截图响应格式错误");
     retry.reference = screenshot.screenshot_ref;
   }
-  const report = await send(`${base}/reports`, JSON.stringify({ project_name: settings.projectName.trim(), reporter_name: settings.reporterName.trim(), report_type: type, description: description.trim(), screenshot_ref: retry.reference }), "application/json");
+  const report = await send(`${base}/reports`, JSON.stringify({ reporter_name: settings.reporterName.trim(), report_type: type, description: description.trim(), screenshot_ref: retry.reference }), "application/json");
   if (!Number.isSafeInteger(report.id) || report.id < 1) throw new Error("报告响应格式错误");
   delete retry.reference;
   return report.id;

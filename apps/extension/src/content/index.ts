@@ -1000,12 +1000,15 @@ if (!(window as unknown as { __opencaptureContentLoaded?: boolean }).__opencaptu
     pinnedElements = [];
   }
 
+  let captureScroll: { x: number; y: number; inner: number } | null = null;
   async function handlePrep(mode: StickyMode) {
+    captureScroll = { x: window.scrollX, y: window.scrollY, inner: 0 };
     stickyMode = mode;
     const lazyImagesForced = forceEagerLoading();
     await primingScrollPass();
 
     innerScroller = detectDominantScroller();
+    if (captureScroll && innerScroller) captureScroll.inner = innerScroller.scrollTop;
     if (innerScroller) await primeInnerScroller(innerScroller);
 
     await waitForImagesAndQuiet();
@@ -1140,9 +1143,11 @@ if (!(window as unknown as { __opencaptureContentLoaded?: boolean }).__opencaptu
     restorePinnedElements();
     restoreShellGutters();
     if (innerScroller) {
-      innerScroller.scrollTop = 0;
+      innerScroller.scrollTop = captureScroll?.inner ?? 0;
       innerScroller = null;
     }
+    if (captureScroll) window.scrollTo({ left: captureScroll.x, top: captureScroll.y, behavior: "instant" });
+    captureScroll = null;
     removeFreezeStyle();
     return { ok: true as const };
   }

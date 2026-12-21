@@ -1,4 +1,4 @@
-> 本目录为 TYH Capture 内部修改版：确认上报时会向配置的服务发送截图与描述。当前界面、授权与验证说明见 [TYH Capture](docs/TYH_CAPTURE.md)。上游许可证与署名保留，下面为原项目说明。
+> 本目录为泰源合 Clipper 内部修改版：确认上报时会向配置的服务发送截图与描述。当前界面、授权与验证说明见 [泰源合 Clipper](docs/TYH_CAPTURE.md)。上游许可证与署名保留，下面为原项目说明。
 
 # OpenCapture
 

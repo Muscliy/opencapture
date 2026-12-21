@@ -10,7 +10,7 @@ describe("Bugtags report transport", () => {
     }) as typeof fetch;
     expect(await submitReport(settings, "temporary-test-token", "request", "描述", new Uint8Array([1]), 10, 10, request)).toBe(17);
     expect(calls[0]!.body).toBeInstanceOf(Blob);
-    expect(JSON.parse(calls[1]!.body as string)).toEqual({ project_name: "项目", reporter_name: "测试", report_type: "request", description: "描述", screenshot_ref: "a".repeat(32) });
+    expect(JSON.parse(calls[1]!.body as string)).toEqual({ reporter_name: "测试", report_type: "request", description: "描述", screenshot_ref: "a".repeat(32) });
   });
   it("does not create a report after upload fails", async () => {
     const request = vi.fn(async () => new Response("", { status: 403 })) as typeof fetch;

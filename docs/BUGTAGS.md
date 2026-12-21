@@ -1,4 +1,4 @@
-> 当前简化界面与项目密钥状态见 [TYH Capture](TYH_CAPTURE.md)；以下保留先前接口及联调记录。
+> 当前简化界面与项目密钥状态见 [泰源合 Clipper](TYH_CAPTURE.md)；以下保留先前接口及联调记录。
 
 # Bugtags 内部上报版本
 

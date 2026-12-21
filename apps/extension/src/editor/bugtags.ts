@@ -16,7 +16,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   document.getElementById('continueReport')!.addEventListener('click', async () => {
     const [local, session] = await Promise.all([chrome.storage.local.get('bugtagsSettings'), chrome.storage.session.get('bugtagsToken')]);
     settings = local.bugtagsSettings; token = session.bugtagsToken || '';
-    if (!settings?.server || !settings.projectCode || !settings.projectName || !settings.reporterName || !token) {
+    if (!settings?.server || !settings.projectCode || !settings.reporterName || !token) {
       status.textContent = '请先完成设置与授权';
       document.getElementById('openBugtagsSettings')!.hidden = false;
       return;

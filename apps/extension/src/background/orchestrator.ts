@@ -226,114 +226,117 @@ export async function captureFullPage(tabId: number, windowId: number): Promise<
 
   const { sticky } = await getCapturePrefs();
   const prep = await sendToContent<PrepResponse>(tabId, { action: "prep", sticky });
-  const metrics: PageMetrics = prep.metrics;
-  const innerRect = prep.innerScrollRect;
+  try {
+    const metrics: PageMetrics = prep.metrics;
+    const innerRect = prep.innerScrollRect;
 
-  const targets = shotCore.scrollTargets(metrics.totalHeightCss, metrics.viewportHeightCss) as Float64Array;
+    const targets = shotCore.scrollTargets(metrics.totalHeightCss, metrics.viewportHeightCss) as Float64Array;
 
-  // Built after the first slice, not before: the scale every placement is
-  // computed with comes from the bitmap the browser actually returns rather
-  // than from what the page reports (see measuredScale).
-  let session: ShotCoreSession | null = null;
-  let scale = metrics.dpr;
-  // Cropping happens before the first slice has been measured, so it uses the
-  // reported ratio there and the measured one from then on.
-  let scaleForCrop = metrics.dpr;
+    // Built after the first slice, not before: the scale every placement is
+    // computed with comes from the bitmap the browser actually returns rather
+    // than from what the page reports (see measuredScale).
+    let session: ShotCoreSession | null = null;
+    let scale = metrics.dpr;
+    // Cropping happens before the first slice has been measured, so it uses the
+    // reported ratio there and the measured one from then on.
+    let scaleForCrop = metrics.dpr;
 
-  let sliceIndex = 0;
-  for (const target of targets) {
-    reportProgress(sliceIndex, targets.length);
-    sliceIndex += 1;
-    const { actualScrollCss } = await sendToContent<ScrollToResponse>(tabId, {
-      action: "scrollTo",
-      targetCss: target,
-    });
-    // Re-assert the hiding after the quota wait, not before it: those are up
-    // to half a second apart, and the page keeps running in between.
-    let pngBytes = await shoot(windowId, tabId, async () => {
-      await assertStillActive(tabId, windowId);
-      await sendToContent(tabId, { action: "reassert" });
-    });
-    // Dominant-inner-scroller mode (see content/index.ts's
-    // detectDominantScroller): captureVisibleTabPaced still returns the
-    // whole browser viewport, most of which — anything outside the inner
-    // container's own on-screen rect — never changes between slices, since
-    // it's the container's content that scrolled, not the page. Crop each
-    // slice down to just that rect before it reaches the stitcher, the
-    // same cropAndEncode() a selected-area capture uses, so what gets
-    // stitched is exactly analogous to window-scroll capture: a
-    // fixed-size frame whose content changed by a known scroll delta.
-    // The output reads as "the header, then the scroller's content", so a
-    // slice belongs at the header's height plus how far the scroller has
-    // scrolled. The first slice is the exception: it carries the header
-    // itself, is cropped from the top of the window rather than from the
-    // scroller, and sits at row zero.
-    let placeAtCss = actualScrollCss;
-    if (innerRect) {
-      // Only when the user wants the page's furniture kept. "Remove" means the
-      // capture shows the page and nothing framing it, and the header above
-      // the scrolling element is exactly that framing — including the bits of
-      // it that are ordinary static markup rather than pinned elements, which
-      // nothing else here would ever hide.
-      const keepFraming = sticky === "keep";
-      const first = sliceIndex === 1 && keepFraming;
-      const cropTopCss = first ? 0 : innerRect.y;
-      const cropHeightCss = first ? innerRect.headerCss + innerRect.height : innerRect.height;
-      placeAtCss = first ? 0 : actualScrollCss + innerRect.headerCss;
+    let sliceIndex = 0;
+    for (const target of targets) {
+      reportProgress(sliceIndex, targets.length);
+      sliceIndex += 1;
+      const { actualScrollCss } = await sendToContent<ScrollToResponse>(tabId, {
+        action: "scrollTo",
+        targetCss: target,
+      });
+      // Re-assert the hiding after the quota wait, not before it: those are up
+      // to half a second apart, and the page keeps running in between.
+      let pngBytes = await shoot(windowId, tabId, async () => {
+        await assertStillActive(tabId, windowId);
+        await sendToContent(tabId, { action: "reassert" });
+      });
+      // Dominant-inner-scroller mode (see content/index.ts's
+      // detectDominantScroller): captureVisibleTabPaced still returns the
+      // whole browser viewport, most of which — anything outside the inner
+      // container's own on-screen rect — never changes between slices, since
+      // it's the container's content that scrolled, not the page. Crop each
+      // slice down to just that rect before it reaches the stitcher, the
+      // same cropAndEncode() a selected-area capture uses, so what gets
+      // stitched is exactly analogous to window-scroll capture: a
+      // fixed-size frame whose content changed by a known scroll delta.
+      // The output reads as "the header, then the scroller's content", so a
+      // slice belongs at the header's height plus how far the scroller has
+      // scrolled. The first slice is the exception: it carries the header
+      // itself, is cropped from the top of the window rather than from the
+      // scroller, and sits at row zero.
+      let placeAtCss = actualScrollCss;
+      if (innerRect) {
+        // Only when the user wants the page's furniture kept. "Remove" means the
+        // capture shows the page and nothing framing it, and the header above
+        // the scrolling element is exactly that framing — including the bits of
+        // it that are ordinary static markup rather than pinned elements, which
+        // nothing else here would ever hide.
+        const keepFraming = sticky === "keep";
+        const first = sliceIndex === 1 && keepFraming;
+        const cropTopCss = first ? 0 : innerRect.y;
+        const cropHeightCss = first ? innerRect.headerCss + innerRect.height : innerRect.height;
+        placeAtCss = first ? 0 : actualScrollCss + innerRect.headerCss;
 
-      // Horizontally the same rule as vertically, for the same reason. An app
-      // shell frames its scrolling pane on the sides as well as the top —
-      // ChatGPT's conversation list is a static full-height column beside the
-      // pane, not a pinned element, so nothing in the sticky handling ever
-      // sees it and cropping to the pane simply cut it out of the picture. On
-      // a 1400px window the capture came back 1140px wide with the sidebar
-      // gone, in both modes, which is what "the sidebar never shows" was.
-      //
-      // So keep the whole window when the framing is wanted, and crop to the
-      // pane when it is not. The columns beside the pane hold still while it
-      // scrolls, so painting them into every slice reproduces them down the
-      // capture as one continuous column — the same thing a full-height rail
-      // on an ordinary page already does in this mode.
-      const cropLeftCss = keepFraming ? 0 : innerRect.x;
-      const cropWidthCss = keepFraming ? innerRect.windowWidthCss : innerRect.width;
+        // Horizontally the same rule as vertically, for the same reason. An app
+        // shell frames its scrolling pane on the sides as well as the top —
+        // ChatGPT's conversation list is a static full-height column beside the
+        // pane, not a pinned element, so nothing in the sticky handling ever
+        // sees it and cropping to the pane simply cut it out of the picture. On
+        // a 1400px window the capture came back 1140px wide with the sidebar
+        // gone, in both modes, which is what "the sidebar never shows" was.
+        //
+        // So keep the whole window when the framing is wanted, and crop to the
+        // pane when it is not. The columns beside the pane hold still while it
+        // scrolls, so painting them into every slice reproduces them down the
+        // capture as one continuous column — the same thing a full-height rail
+        // on an ordinary page already does in this mode.
+        const cropLeftCss = keepFraming ? 0 : innerRect.x;
+        const cropWidthCss = keepFraming ? innerRect.windowWidthCss : innerRect.width;
 
-      const xDev = Math.round(cropLeftCss * scaleForCrop);
-      const yDev = Math.round(cropTopCss * scaleForCrop);
-      const widthDev = Math.round(cropWidthCss * scaleForCrop);
-      const heightDev = Math.round(cropHeightCss * scaleForCrop);
-      pngBytes = shotCore.cropAndEncode(pngBytes, xDev, yDev, widthDev, heightDev, metrics.dpr) as Uint8Array;
+        const xDev = Math.round(cropLeftCss * scaleForCrop);
+        const yDev = Math.round(cropTopCss * scaleForCrop);
+        const widthDev = Math.round(cropWidthCss * scaleForCrop);
+        const heightDev = Math.round(cropHeightCss * scaleForCrop);
+        pngBytes = shotCore.cropAndEncode(pngBytes, xDev, yDev, widthDev, heightDev, metrics.dpr) as Uint8Array;
+      }
+      if (!session) {
+        // In inner-scroll mode the slice was just cropped, so the width to
+        // compare against is whatever it was cropped to — the scroller's rect,
+        // or the whole window when its framing is being kept.
+        const widthCss = innerRect
+          ? sticky === "keep"
+            ? innerRect.windowWidthCss
+            : innerRect.width
+          : metrics.viewportWidthCss;
+        scale = measuredScale(pngBytes, widthCss, metrics.dpr);
+        scaleForCrop = scale;
+        session = new shotCore.CaptureSession(scale);
+      }
+      session.pushSlice(placeAtCss, pngBytes);
     }
-    if (!session) {
-      // In inner-scroll mode the slice was just cropped, so the width to
-      // compare against is whatever it was cropped to — the scroller's rect,
-      // or the whole window when its framing is being kept.
-      const widthCss = innerRect
-        ? sticky === "keep"
-          ? innerRect.windowWidthCss
-          : innerRect.width
-        : metrics.viewportWidthCss;
-      scale = measuredScale(pngBytes, widthCss, metrics.dpr);
-      scaleForCrop = scale;
-      session = new shotCore.CaptureSession(scale);
-    }
-    session.pushSlice(placeAtCss, pngBytes);
+
+    if (!session) throw new Error("capture produced no slices");
+
+    reportProgress(targets.length, targets.length);
+
+    const options = JSON.stringify({
+      lazy_images_forced: prep.lazyImagesForced,
+      pinned_elements_handled: prep.pinnedElementsHandled,
+      warnings: prep.warnings,
+    });
+    const result = session.finish(options) as { report: CaptureReport; images: Uint8Array[] };
+
+    await rememberLastCapture(result);
+
+    return { report: result.report, images: result.images };
+  } finally {
+    await sendToContent(tabId, { action: "restore" });
   }
-
-  if (!session) throw new Error("capture produced no slices");
-
-  reportProgress(targets.length, targets.length);
-  await sendToContent(tabId, { action: "restore" });
-
-  const options = JSON.stringify({
-    lazy_images_forced: prep.lazyImagesForced,
-    pinned_elements_handled: prep.pinnedElementsHandled,
-    warnings: prep.warnings,
-  });
-  const result = session.finish(options) as { report: CaptureReport; images: Uint8Array[] };
-
-  await rememberLastCapture(result);
-
-  return { report: result.report, images: result.images };
 }
 
 export async function captureVisibleOnly(windowId: number, tabId?: number): Promise<CaptureOutcome> {

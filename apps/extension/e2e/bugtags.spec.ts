@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures";
-for (const reportType of ["bug", "request"]) test(`capture and annotate ${reportType}, with separate confirmation and description`, async ({ context, serviceWorker }) => {
+for (const mode of ["selected", "full"]) for (const reportType of ["bug", "request"]) test(`capture ${mode} and annotate ${reportType}, with separate confirmation and description`, async ({ context, serviceWorker }) => {
   await serviceWorker.evaluate(async type => { await chrome.storage.session.set({ bugtagsReportType: type }); }, reportType);
   const page = await context.newPage();
   await page.goto("http://localhost:8934/ruler-3000.html");
   await page.bringToFront();
   const tabInfo = await serviceWorker.evaluate(async (url) => { const tab=(await chrome.tabs.query({})).find(t=>t.url===url)!; return {tabId:tab.id!,windowId:tab.windowId}; }, page.url());
+  if (mode === 'full') {
+    await page.evaluate(() => window.scrollTo(0,350));
+    await serviceWorker.evaluate(async ({tabId,windowId}) => {
+      // @ts-expect-error test-only capture hook
+      return globalThis.__test.captureFullPage(tabId,windowId);
+    },tabInfo);
+    expect(await page.evaluate(()=>window.scrollY)).toBe(350);
+  } else {
   const capture = serviceWorker.evaluate(async ({tabId,windowId}) => {
     // @ts-expect-error test-only capture hook
     return globalThis.__test.captureSelectedArea(tabId,windowId);
@@ -13,11 +21,17 @@ for (const reportType of ["bug", "request"]) test(`capture and annotate ${report
   await page.waitForTimeout(250);
   await page.mouse.move(10,100); await page.mouse.down(); await page.mouse.move(510,400,{steps:5}); await page.mouse.up(); await page.keyboard.press('Enter');
   await capture;
+  }
   const [editor] = await Promise.all([context.waitForEvent("page"),
     // @ts-expect-error test-only editor hook
     serviceWorker.evaluate(async () => globalThis.__test.openEditor())]);
   await expect(editor.locator("#canvasStack")).not.toHaveClass(/loading/);
   await expect(editor.locator("#canvasWrap textarea")).toHaveCount(0);
+  if (mode === 'full') {
+    const bottom = await editor.locator('#canvas').evaluate((element) => { const c=element as HTMLCanvasElement; return {height:c.height, pixel:[...c.getContext('2d')!.getImageData(c.width-20,c.height-40,1,1).data].slice(0,3)}; });
+    expect(bottom.height).toBeGreaterThanOrEqual(3000);
+    expect(bottom.pixel).toEqual([1,253,27]);
+  }
   await editor.locator("#toolRect").click();
   const box = (await editor.locator("#canvas").boundingBox())!;
   await editor.mouse.move(box.x + 30, box.y + 30);
@@ -45,6 +59,7 @@ for (const reportType of ["bug", "request"]) test(`capture and annotate ${report
   await expect(editor.locator("#bugtagsStatus")).toHaveText(live ? /^已提交 #\d+$/ : "已提交 #23");
   if (live) return;
   expect(bodies[0]!.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect(JSON.parse(bodies[1]!.toString())).not.toHaveProperty("project_name");
   expect(JSON.parse(bodies[1]!.toString()).report_type).toBe(reportType);
   expect(JSON.parse(bodies[1]!.toString()).description).toBe("独立描述\n第二行");
   expect(await editor.evaluate(async () => JSON.stringify(await chrome.storage.local.get("bugtagsSettings")))).not.toContain("local-test-only");
