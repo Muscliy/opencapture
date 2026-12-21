@@ -35,7 +35,7 @@ defineProps<{ steps: ProgressStep[] }>()
 .timeline {
   display: flex;
   padding: 0;
-  margin: var(--space-4) 0 0;
+  margin: var(--space-2) 0 0;
   list-style: none;
 }
 
@@ -45,7 +45,7 @@ defineProps<{ steps: ProgressStep[] }>()
   flex: 1;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: 3px;
   min-width: 0;
   color: var(--color-text-muted);
   font-size: 13px;
@@ -55,7 +55,7 @@ defineProps<{ steps: ProgressStep[] }>()
 
 .timeline__step:not(.timeline__step--last)::after {
   position: absolute;
-  top: 13px;
+  top: 10px;
   left: calc(50% + 18px);
   width: calc(100% - 36px);
   height: 2px;
@@ -73,8 +73,8 @@ defineProps<{ steps: ProgressStep[] }>()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border: 2px solid var(--color-border-strong);
   border-radius: 50%;
   background: var(--color-surface);

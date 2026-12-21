@@ -51,7 +51,7 @@ const emit = defineEmits<{ retry: [] }>()
 
 <style scoped>
 .screenshot-panel {
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-3) var(--space-4);
 }
 
 .screenshot-panel__header {
@@ -121,7 +121,7 @@ const emit = defineEmits<{ retry: [] }>()
 .screenshot-panel__image {
   display: block;
   width: 100%;
-  max-height: 440px;
+  max-height: 260px;
   object-fit: contain;
 }
 

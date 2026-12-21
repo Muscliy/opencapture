@@ -21,8 +21,8 @@ withDefaults(defineProps<{ mode?: 'list' | 'detail' | 'single' }>(), { mode: 'si
 .issue-workspace--list,
 .issue-workspace--detail {
   display: grid;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  gap: var(--space-5);
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  gap: var(--space-3);
   align-items: start;
 }
 

@@ -208,14 +208,13 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 
     <ErrorState v-else-if="state === 'error'" title="无法加载记录" :message="errorMessage" @retry="reload" />
 
-    <article v-else-if="report" class="report-detail">
+    <article v-else-if="report" class="report-detail" :class="{ 'report-detail--workspace': isBugDetail }">
       <div class="detail-topbar">
         <RouterLink class="back-link" :to="{ name: backRoute, params: { projectCode }, query: backQuery }">
           <PortalIcon name="arrow-left" :size="16" />
           {{ backLabel }}
         </RouterLink>
         <div class="detail-topbar__actions">
-          <span class="detail-topbar__actions-label">客户可用操作</span>
           <button
             type="button"
             class="button button--ghost button--sm"
@@ -321,14 +320,6 @@ async function confirmAccept(acceptorName: string): Promise<void> {
         <ProgressTimeline :steps="steps" />
       </section>
 
-      <ReportScreenshot
-        :state="screenshotState"
-        :object-url="screenshotObjectUrl"
-        :error-message="screenshotErrorMessage"
-        :alt="screenshotAlt"
-        @retry="reloadScreenshot"
-      />
-
       <div class="detail-grid">
         <div class="detail-main">
           <section class="panel content-panel" aria-labelledby="description-title">
@@ -340,6 +331,13 @@ async function confirmAccept(acceptorName: string): Promise<void> {
             <p v-if="report.resolution" class="preserve-lines">{{ report.resolution }}</p>
             <p v-else class="muted-text">暂未填写处理结果</p>
           </section>
+          <ReportScreenshot
+            :state="screenshotState"
+            :object-url="screenshotObjectUrl"
+            :error-message="screenshotErrorMessage"
+            :alt="screenshotAlt"
+            @retry="reloadScreenshot"
+          />
         </div>
 
         <aside class="detail-aside">
@@ -396,7 +394,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 .report-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .detail-topbar {
@@ -412,12 +410,6 @@ async function confirmAccept(acceptorName: string): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.detail-topbar__actions-label {
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .back-link {
@@ -476,8 +468,8 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 .detail-header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-6);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .detail-header__badges {
@@ -500,7 +492,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 }
 
 .detail-header h1 {
-  font-size: clamp(21px, 3vw, 26px);
+  font-size: clamp(18px, 2.3vw, 22px);
   overflow-wrap: anywhere;
 }
 
@@ -521,7 +513,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 }
 
 .progress-panel {
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-3) var(--space-4);
 }
 
 .progress-panel h2,
@@ -561,7 +553,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-3) var(--space-4);
   border-color: var(--color-primary-border);
   background: var(--color-primary-soft);
 }
@@ -594,7 +586,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-3) var(--space-4);
 }
 
 .acceptance-result--success {
@@ -637,7 +629,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 
 .detail-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
   gap: var(--space-4);
   align-items: start;
 }
@@ -655,7 +647,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
 
 .content-panel,
 .info-panel {
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-3) var(--space-4);
 }
 
 .content-panel h2,
@@ -679,7 +671,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 10px 0;
+  padding: 6px 0;
   border-top: 1px solid var(--color-border);
   font-size: 13px;
 }
@@ -705,9 +697,50 @@ async function confirmAccept(acceptorName: string): Promise<void> {
   overflow-wrap: anywhere;
 }
 
+/* One connected detail surface with section dividers in the issue workspace. */
+.report-detail--workspace {
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.report-detail--workspace .detail-topbar {
+  padding: 6px var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.report-detail--workspace .panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.report-detail--workspace .detail-header,
+.report-detail--workspace .progress-panel,
+.report-detail--workspace .content-panel,
+.report-detail--workspace .acceptance-cta,
+.report-detail--workspace .acceptance-result {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.report-detail--workspace .detail-grid,
+.report-detail--workspace .detail-main {
+  gap: 0;
+}
+
+.report-detail--workspace .detail-aside {
+  border-inline-start: 1px solid var(--color-border);
+  align-self: stretch;
+}
+
 @media (max-width: 820px) {
   .detail-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .report-detail--workspace .detail-aside {
+    border-inline-start: 0;
+    border-top: 1px solid var(--color-border);
   }
 }
 

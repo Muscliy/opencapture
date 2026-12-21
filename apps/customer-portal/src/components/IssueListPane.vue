@@ -285,7 +285,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
 .issue-list-pane {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -297,7 +297,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
 
 .page-heading__title {
   margin: 0;
-  font-size: clamp(21px, 2.4vw, 26px);
+  font-size: 18px;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -316,7 +316,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
 
 .issue-locator__input {
   width: 100%;
-  height: 36px;
+  height: 32px;
   min-width: 0;
   padding: 0 34px 0 var(--space-3);
   border: 1px solid var(--color-border-strong);
@@ -382,8 +382,8 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
 }
 
 .status-tabs :deep(.el-tabs__item) {
-  height: 36px;
-  padding: 0 6px;
+  height: 32px;
+  padding: 0 4px;
   color: var(--color-text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -435,6 +435,8 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
 }
 
 .issue-row {
@@ -442,7 +444,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: 6px var(--space-3);
   border-left: 3px solid transparent;
   color: var(--color-text);
   transition:
@@ -477,7 +479,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -506,7 +508,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
   line-height: 1.45;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
 }
 
 .issue-row--selected .issue-row__title {

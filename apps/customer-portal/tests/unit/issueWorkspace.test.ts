@@ -108,7 +108,8 @@ describe('问题页桌面分栏', () => {
     )
     expect(wrapper.get('.detail-header__badges').text()).toContain('当前状态')
     expect(wrapper.get('.detail-header__meta').text()).toContain('修复人：李工')
-    expect(wrapper.get('.detail-topbar__actions-label').text()).toBe('客户可用操作')
+    expect(wrapper.find('.report-detail--workspace .detail-main .screenshot-panel').exists()).toBe(true)
+    expect(wrapper.find('.report-detail--workspace .detail-aside .info-panel').exists()).toBe(true)
     expect(buttonByText(wrapper, '刷新状态').exists()).toBe(true)
   })
 

@@ -129,7 +129,6 @@ test('问题详情直达与验收授权：登录后分栏复用右栏详情，�
   await expect(page.locator('.detail-header__meta')).toContainText('陈工')
   await expect(page.locator('.detail-header__meta')).toContainText(/2026年12月17日 \d{2}:\d{2}/)
   await expect(page.locator('.detail-header__meta')).toContainText('修复人：李工')
-  await expect(page.locator('.detail-topbar__actions-label')).toHaveText('客户可用操作')
   await expect(page.getByRole('button', { name: '刷新状态' })).toBeVisible()
   await expect(page.locator('.acceptance-cta')).toBeVisible()
   await expect(page.locator('.info-panel')).toContainText('李工')

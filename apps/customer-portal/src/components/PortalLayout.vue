@@ -419,7 +419,7 @@ provide(portalSessionKey, session)
 .portal-main--wide {
   max-width: none;
   margin: 0;
-  padding: var(--space-7) clamp(20px, 2vw, 32px) var(--space-8);
+  padding: var(--space-3) var(--space-4) var(--space-6);
 }
 
 .logout-notice {
