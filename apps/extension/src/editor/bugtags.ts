@@ -1,6 +1,7 @@
 import { openSettings } from '../chrome/open-settings';
+import { installAssignees } from './assignees';
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from './bugtags-api';
+import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from './bugtags-api';
 export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>): void {
   const retry: ScreenshotRetry = {};
   const form = document.getElementById('bugtags') as HTMLFormElement;
@@ -8,11 +9,20 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   const description = form.elements.namedItem('description') as HTMLTextAreaElement;
   const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
   const settingsLink = document.getElementById('openBugtagsSettings')!;
+  const assignees = installAssignees(form);
+  let settingsVersion = 0;
   let settings: ReportSettings | undefined, token = '', reportType = 'bug', busy = false;
   const loadSettings = async () => {
+    const version = ++settingsVersion;
+    // Invalidate old candidates immediately, before asynchronous storage reads.
+    settings = undefined; token = '';
+    assignees.reset();
     const [local, session] = await Promise.all([chrome.storage.local.get('bugtagsSettings'), chrome.storage.session.get('bugtagsToken')]);
+    if (version !== settingsVersion) return;
     settings = local.bugtagsSettings;
     token = session.bugtagsToken || '';
+    assignees.reset(settings, token);
+    assignees.load();
   };
   button.disabled = true;
   void Promise.all([loadSettings(), chrome.storage.session.get('bugtagsReportType')]).then(([, session]) => {
@@ -20,7 +30,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     button.disabled = false;
   }).catch(() => { status.textContent = '读取设置失败，请重新打开编辑器'; });
   chrome.storage.onChanged.addListener((changes) => {
-    if (changes.bugtagsSettings || changes.bugtagsToken) void loadSettings();
+    if (changes.bugtagsSettings || changes.bugtagsToken) void loadSettings().catch(() => { status.textContent = '读取设置失败，请重新打开编辑器'; });
   });
   settingsLink.addEventListener('click', event => { event.preventDefault(); void openSettings(message => { status.textContent = message; }); });
   form.addEventListener('submit', event => {
@@ -35,22 +45,35 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     try { origin = serverOrigin(settings.server); }
     catch { status.textContent = '服务器地址无效，请检查设置'; settingsLink.hidden = false; return; }
     const submittedSettings = { ...settings }, submittedToken = token;
+    let assigneeId: number | undefined;
+    try { assigneeId = assignees.value(); }
+    catch (error) { status.textContent = (error as Error).message; return; }
+    const version = settingsVersion;
     busy = true;
     button.disabled = true;
     button.textContent = '正在上报…';
     form.setAttribute('aria-busy', 'true');
     description.disabled = true;
+    assignees.setBusy(true);
     status.textContent = '正在上传截图并上报…';
     const permission = chrome.permissions.request({ origins: [`${origin}/*`] });
     void (async () => {
       try {
         if (!await permission) throw new Error('需要允许连接上报服务');
         const image = await capture();
-        const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, fetch, retry);
+        const scopedFetch: typeof fetch = (input, init) => {
+          if (version !== settingsVersion) return Promise.reject(new Error('项目或授权已改变，请检查后重新上报'));
+          return fetch(input, init);
+        };
+        const id = await submitReport(submittedSettings, submittedToken, reportType, text, image.png, image.width, image.height, scopedFetch, retry, assigneeId);
+        if (version !== settingsVersion) throw new Error('项目或授权已改变，请确认原项目的提交结果');
         status.textContent = `已提交 #${id}`;
         description.value = '';
-      } catch (error) { status.textContent = error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '上报失败，请检查服务器连接与授权后重试'; }
-      finally { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; form.removeAttribute('aria-busy'); }
+      } catch (error) {
+        if (version === settingsVersion && error instanceof ReportHttpError && ['invalid_assignee', 'invalid_assignee_id'].includes(error.code ?? '')) assignees.rejectSelection();
+        status.textContent = error instanceof Error && /[\u3400-\u9fff]/.test(error.message) ? error.message : '上报失败，请检查服务器连接与授权后重试';
+      }
+      finally { busy = false; button.disabled = false; button.textContent = '上报'; description.disabled = false; assignees.setBusy(false); form.removeAttribute('aria-busy'); }
     })();
   });
 }

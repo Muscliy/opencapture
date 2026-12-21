@@ -55,6 +55,7 @@ for (const mode of ["selected", "full", "visible"]) for (const reportType of ["b
   if (!live) await editor.evaluate(() => { chrome.permissions.request = async () => true; });
   const bodies: Buffer[] = [];
   if (!live) await context.route("https://bugtags.example.test/**", async route => {
+    if (route.request().url().endsWith('/assignees')) { await route.fulfill({status:404,json:{error:'not_found'}}); return; }
     bodies.push(route.request().postDataBuffer()!);
     await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(bodies.length === 1 ? { screenshot_ref: "a".repeat(32) } : { id: 23 }) });
   });

@@ -32,9 +32,12 @@ export const test = base.extend<{
     // get the same treatment either — only channel: 'chromium' does.
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
-      headless: true,
+      headless: process.env.CLIPPER_HEADED !== '1',
       args: [`--disable-extensions-except=${extensionDist}`, `--load-extension=${extensionDist}`],
     });
+    // Existing deterministic suites model an old server unless they install
+    // their own assignee response. Never send synthetic Bearer values externally.
+    await context.route('**/customer_bugtags/v1/projects/*/assignees', route => route.fulfill({status:404,json:{error:'not_found'}}));
     await use(context);
     await context.close();
   },

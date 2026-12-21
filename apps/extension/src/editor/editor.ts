@@ -2324,6 +2324,14 @@ async function loadImage(): Promise<void> {
 // resize so preview drawings stay aligned with the real canvas.
 window.addEventListener("resize", syncPreviewCanvas);
 window.addEventListener("resize", positionCropBar);
+// Sidebar reflow changes the measured canvas box without changing bitmap pixels.
+new ResizeObserver(() => {
+  if (zoom === 'fit') zoomLevelLabel.textContent = `${Math.round(fittedFactor() * 100)}%`;
+  syncPreviewCanvas();
+  if (pendingShape) renderPendingShape();
+  else if (pendingCrop) renderCropOverlay(pendingCrop);
+  positionCropBar();
+}).observe(canvas);
 // Scrolling moves the marquee on screen without changing it.
 canvasWrap.addEventListener("scroll", positionCropBar, { passive: true });
 

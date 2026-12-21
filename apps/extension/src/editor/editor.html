@@ -272,6 +272,20 @@
         flex: 1 1 auto;
         box-sizing: border-box;
         background: var(--bg-page);
+        min-width: 0;
+        min-height: 0;
+      }
+      #editorWorkspace {display:grid;grid-template-columns:minmax(0,1fr) 300px;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
+      #bugtags {box-sizing:border-box;min-height:0;overflow:auto;padding:16px;border-left:1px solid var(--border-hairline);background:var(--surface-card)}
+      .assignee-field {margin-bottom:12px}
+      .assignee-field label {display:block;margin-bottom:6px}
+      .assignee-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+      #reportAssignee {min-width:0;width:100%;padding:6px;border-radius:6px}
+      #reloadAssignees {white-space:nowrap}
+      #assigneeStatus {display:block;font-size:12px;margin-top:4px}
+      @media (max-width:640px) {
+        #editorWorkspace {display:flex;flex-direction:column}
+        #bugtags {flex:0 1 auto;max-height:45%;border-left:0;border-top:1px solid var(--border-hairline)}
       }
       #canvasStack {
         position: relative;
@@ -735,6 +749,7 @@
         <button id="watermarkAdd" class="btn btn-primary btn-sm" type="button" disabled>Add watermark</button>
       </div>
     </div>
+    <div id="editorWorkspace">
     <div id="canvasWrap">
       <!-- Starts hidden in the markup, not from script. A module script does
            not run until the document has parsed, so anything JS does to hide
@@ -755,12 +770,14 @@
         </div>
       </div>
     </div>
-    <form id="bugtags" novalidate style="flex:none;padding:12px;max-height:40vh;overflow:auto" aria-label="泰源合 Clipper 上报">
+    <form id="bugtags" novalidate aria-label="泰源合 Clipper 上报">
+      <div class="assignee-field"><label for="reportAssignee">经办人</label><div class="assignee-controls"><select id="reportAssignee" name="assignee" aria-describedby="assigneeStatus"><option value="">项目负责人（默认）</option></select><a id="reloadAssignees" href="#">加载经办人</a></div><span id="assigneeStatus" role="status"></span></div>
       <textarea name="description" aria-label="描述" placeholder="请输入描述" rows="3" required maxlength="5000" style="display:block;width:100%;box-sizing:border-box"></textarea>
       <output id="bugtagsStatus" role="status"></output>
       <a id="openBugtagsSettings" href="options.html" hidden>打开设置</a>
       <button id="submitReport" type="submit">上报</button>
     </form>
+    </div>
     <script type="module" src="./editor.ts"></script>
   </body>
 </html>
