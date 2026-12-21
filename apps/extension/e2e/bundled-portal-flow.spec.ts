@@ -1,7 +1,7 @@
 import {test,expect} from './fixtures';
 test('repository-built full portal uses packaged resources for login, two lists, details, screenshots and acceptance',async({context,extensionId,serviceWorker})=>{
- const origin='https://portal-repository.example.test',code='synthetic-project';
- await serviceWorker.evaluate(async ({server,projectCode})=>{await chrome.storage.local.set({bugtagsSettings:{server,portalUrl:'https://legacy.invalid',projectCode,reporterName:'合成截图填报人'}});await chrome.storage.session.set({bugtagsToken:'capture-only-synthetic'});},{server:origin,projectCode:code});
+ const origin='https://portal-repository.example.test',code='synthetic-project',key='k'.repeat(43);
+ await serviceWorker.evaluate(async ({server,projectCode,token})=>{await chrome.storage.local.set({bugtagsSettings:{server,portalUrl:'https://legacy.invalid',projectCode,reporterName:'合成截图填报人'}});await chrome.storage.session.set({bugtagsToken:token});},{server:origin,projectCode:code,token:key});
  await context.addInitScript(()=>{if(typeof chrome!=='undefined'&&chrome.permissions)chrome.permissions.contains=async()=>true;});
  const popup=await context.newPage();await popup.goto(`chrome-extension://${extensionId}/popup.html`);
  const [options]=await Promise.all([context.waitForEvent('page'),popup.getByRole('button',{name:'设置',exact:true}).click()]);await expect(options).toHaveURL(`chrome-extension://${extensionId}/options.html`);await expect(options.locator('[name=server]')).toHaveValue(origin);await expect(options.locator('[name=token]')).toHaveValue('');
@@ -12,7 +12,7 @@ test('repository-built full portal uses packaged resources for login, two lists,
   const request=route.request(),path=new URL(request.url()).pathname,method=request.method();methods.push(`${method} ${path}`);expect(request.headers().authorization).toBeUndefined();
   expect(path.startsWith(`/customer_bugtags/portal/v1/projects/${code}/`)).toBe(true);
   if(path.endsWith('/session')){
-   if(method==='POST'){expect(request.postDataJSON()).toEqual({access_key:'synthetic-portal-key'});loggedIn=true;await route.fulfill({json:{project,session:{expires_at:'2099-01-01T00:00:00Z'}}});}
+   if(method==='POST'){expect(request.postDataJSON()).toEqual({access_key:key});loggedIn=true;await route.fulfill({json:{project,session:{expires_at:'2099-01-01T00:00:00Z'}}});}
    else if(method==='DELETE'){loggedIn=false;await route.fulfill({status:204});}
    else await route.fulfill(loggedIn?{json:{project,session:{expires_at:'2099-01-01T00:00:00Z'}}}:{status:401,json:{error:'session_required'}});
    return;
@@ -26,7 +26,7 @@ test('repository-built full portal uses packaged resources for login, two lists,
  });
  context.on('response',response=>{if(response.url().startsWith(`chrome-extension://${extensionId}/portal/`)&&response.status()>=400)badAssets.push(response.url());});
  let [page]=await Promise.all([context.waitForEvent('page'),popup.getByRole('button',{name:'进入门户',exact:true}).click()]);page.on('pageerror',error=>errors.push(error.message));await expect(page).toHaveURL(`chrome-extension://${extensionId}/portal/index.html#/p/${code}`);await expect(page.locator('#portal-project-code')).toHaveCount(0);
- await expect(page.getByRole('heading',{name:'输入项目访问密钥',exact:true})).toBeVisible();await page.locator('#portal-access-key').fill('synthetic-portal-key');await page.getByRole('button',{name:'进入门户',exact:true}).click();await expect(page.getByRole('heading',{name:'项目门户',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'项目门户',exact:true})).toBeVisible();await expect(page.locator('#portal-access-key')).toHaveCount(0);
  await page.close();
  const [reopened]=await Promise.all([context.waitForEvent('page'),popup.getByRole('button',{name:'进入门户',exact:true}).click()]);
  await expect(reopened).toHaveURL(`chrome-extension://${extensionId}/portal/index.html#/p/${code}`);

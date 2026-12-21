@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { serverOrigin } from '../editor/bugtags-api';
+
+/** Only an explicit popup click may use the existing session-only project key. */
+export async function restorePortalEntry(server: unknown, projectCode: string): Promise<void> {
+  if (typeof server !== 'string') return;
+  const origin = serverOrigin(server);
+  if (!await chrome.permissions.contains({ origins: [`${origin}/*`] })) return;
+  const { bugtagsToken } = await chrome.storage.session.get('bugtagsToken');
+  // User-scoped API keys do not grant customer portal access.
+  if (typeof bugtagsToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(bugtagsToken)) return;
+  const url = `${origin}/customer_bugtags/portal/v1/projects/${encodeURIComponent(projectCode)}/session`;
+  const options: RequestInit = {
+    credentials: 'include', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+  };
+  const restored = await fetch(url, options);
+  if (restored.ok) return;
+  const body: unknown = await restored.json().catch(() => null);
+  const code = body && typeof body === 'object' && 'error' in body ? body.error : undefined;
+  if (restored.status === 401 && ['session_required', 'session_invalid', 'session_expired', 'session_revoked'].includes(String(code))) {
+    const response = await fetch(url, {
+      ...options, signal: AbortSignal.timeout(10000), method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ access_key: bugtagsToken }),
+    });
+    if (response.ok) return;
+    if (response.status === 401) throw new Error('项目授权已失效，请在扩展设置中更换项目密钥');
+    if (response.status === 403) throw new Error('服务器未允许此扩展访问门户，请检查本机门户来源配置');
+    throw new Error('门户自动登录失败，请稍后重试');
+  }
+  if (restored.status === 403) throw new Error('服务器未允许此扩展访问门户，请检查本机门户来源配置');
+  // Unknown authentication failures retain the portal's explicit login flow.
+  if (restored.status !== 401) throw new Error('无法连接项目门户，请检查服务器地址或稍后重试');
+}
