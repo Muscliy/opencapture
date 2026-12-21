@@ -1,3 +1,4 @@
+import { openSettings } from '../chrome/open-settings';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings } from './bugtags-api';
 export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: number; height: number }>): void {
@@ -21,7 +22,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.bugtagsSettings || changes.bugtagsToken) void loadSettings();
   });
-  settingsLink.addEventListener('click', event => { event.preventDefault(); void chrome.runtime.openOptionsPage(); });
+  settingsLink.addEventListener('click', event => { event.preventDefault(); void openSettings(message => { status.textContent = message; }); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (busy) return;

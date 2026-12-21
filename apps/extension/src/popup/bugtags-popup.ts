@@ -1,3 +1,4 @@
+import { openSettings } from '../chrome/open-settings';
 import { captureAction } from './capture-mode';
 import { POPUP_PRESENCE_PORT_NAME } from '../background/target-tab';
 import { missingCaptureField } from './capture-config';
@@ -5,7 +6,7 @@ import { takeDetachedFailure } from '../chrome/detached-failure';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 chrome.runtime.connect({ name: POPUP_PRESENCE_PORT_NAME });
 const status = document.querySelector('output')!;
-document.getElementById('settings')!.addEventListener('click', () => { void chrome.runtime.openOptionsPage(); });
+document.getElementById('settings')!.addEventListener('click', () => { void openSettings(message => { status.textContent = message; }); });
 void takeDetachedFailure().then(failure => { if (failure) status.textContent = '截图失败，请切换到普通网页或缩短页面后重试'; });
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-type]')) button.addEventListener('click', () => {
   void (async () => {
@@ -14,7 +15,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-type]')
     if (missing) {
       const labels: Record<string,string> = {server:'服务器地址',projectCode:'项目代号',reporterName:'操作员',token:'项目密钥'};
       status.textContent = `请先填写有效的${labels[missing]}`;
-      await chrome.runtime.openOptionsPage();
+      await openSettings(message => { status.textContent = message; });
       return;
     }
     await chrome.storage.session.set({ bugtagsReportType: button.dataset.type });
