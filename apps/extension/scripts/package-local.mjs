@@ -13,7 +13,8 @@ const portal = process.env.TYH_PORTAL_SOURCE ? resolve(process.env.TYH_PORTAL_SO
 const artifacts = join(root, 'artifacts');
 const dist = join(extension, 'dist');
 function run(command, args, cwd = root) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8' });
+  // macOS tar must not turn Finder metadata into extra public/._* assets.
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', env: { ...process.env, COPYFILE_DISABLE: '1' } });
   if (result.error || result.status !== 0) throw new Error(`${command} failed: ${result.error?.message ?? result.stderr}`);
   return result.stdout.trim();
 }
@@ -37,7 +38,9 @@ try {
     if (stat.isSymbolicLink() || /(?:^|\/)\.env(?:\.|$)|\.(?:key|pem)$/i.test(relative)) throw new Error('Unsafe portal source input');
     if (stat.isDirectory()) {
       mkdirSync(join(vue, relative), { recursive: true });
-      for (const child of readdirSync(source)) copyInput(`${relative}/${child}`);
+      for (const child of readdirSync(source)) {
+        if (child !== '.DS_Store' && !child.startsWith('._')) copyInput(`${relative}/${child}`);
+      }
     } else {
       cpSync(source, join(vue, relative));
       hashes[relative] = createHash('sha256').update(readFileSync(source)).digest('hex');
