@@ -1,3 +1,4 @@
+import { installBugtags } from "./bugtags";
 // Annotation editor: opened in its own tab after a capture (see
 // background/index.ts's "openEditor" handler). Pure TypeScript/canvas for
 // the annotation tools — interactive UI, not correctness-critical
@@ -1995,6 +1996,7 @@ frameApplyBtn.addEventListener("click", applyFrame);
 framePresetEl.addEventListener("change", refreshFramePreview);
 
 window.addEventListener("keydown", (e) => {
+  if ((e.target as Element | null)?.closest("#bugtags")) return;
   // The shortcuts people already have in their fingers. Checked before the
   // pending-crop/shape branches below return early, since those swallow keys.
   if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -2330,3 +2332,9 @@ loadImage();
 // Translate the page. Last, so every element this file created exists by
 // the time the walk runs; see i18n/index.ts's localizeDom.
 initPageLocale();
+
+installBugtags(async () => {
+  if (document.getElementById("canvasStack")!.classList.contains("loading")) throw new Error("请等待截图加载完成");
+  if (pendingShape) commitPendingShape();
+  return { png: await canvasPngBytes(), width: canvas.width, height: canvas.height };
+});

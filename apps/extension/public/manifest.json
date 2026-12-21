@@ -30,7 +30,10 @@
   "optional_host_permissions": [
     "https://auth.opencapture.app/*",
     "https://gateway.opencapture.app/*",
-    "https://openpdfedit.com/app/*"
+    "https://openpdfedit.com/app/*",
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "minimum_chrome_version": "116",
   "content_security_policy": {

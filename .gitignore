@@ -35,3 +35,6 @@ apps/extension/extension-key.pem
 
 # Screenshots pulled from the issue tracker while working a task.
 APP-*-image.png
+
+# Local internal delivery artifacts
+artifacts/

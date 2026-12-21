@@ -750,6 +750,19 @@
         </div>
       </div>
     </div>
+    <form id="bugtags" style="flex:none;max-height:40vh;overflow:auto;padding:12px;display:grid;gap:8px" aria-label="Bugtags 上报">
+      <details open><summary>上报配置</summary>
+        <label>服务地址 <input name="server" type="url" required placeholder="https://服务地址"></label>
+        <label>项目代号 <input name="projectCode" required></label>
+        <label>项目名称 <input name="projectName" required></label>
+        <label>使用人姓名 <input name="reporterName" required></label>
+      </details>
+      <label>限期 API key <input name="token" type="password" autocomplete="off" required></label>
+      <label>类型 <select name="reportType"><option value="bug">问题</option><option value="request">需求</option></select></label>
+      <label>描述 <textarea name="description" rows="3" style="display:block;width:100%;box-sizing:border-box" required></textarea></label>
+      <button type="submit">上传标记截图并上报</button>
+      <output id="bugtagsStatus" role="status"></output>
+    </form>
     <script type="module" src="./editor.ts"></script>
   </body>
 </html>

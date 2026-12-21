@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+export interface ReportSettings {
+  server: string;
+  projectCode: string;
+  projectName: string;
+  reporterName: string;
+}
+export function serverOrigin(value: string): string {
+  const url = new URL(value);
+  if (url.username || url.password || url.search || url.hash || url.pathname !== "/") throw new Error("请填写服务地址，不含路径或凭据");
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) throw new Error("服务地址须使用 HTTPS");
+  return url.origin;
+}
+export async function submitReport(settings: ReportSettings, token: string, type: string, description: string, png: Uint8Array, width: number, height: number, request: typeof fetch = fetch): Promise<number> {
+  const origin = serverOrigin(settings.server);
+  if (!settings.projectCode.trim() || !settings.projectName.trim() || !settings.reporterName.trim() || !token.trim() || !description.trim()) throw new Error("请填写配置与描述");
+  if (!["bug", "request"].includes(type)) throw new Error("请选择问题或需求");
+  if (png.length > 8 * 1024 * 1024 || width > 8192 || height > 8192 || width * height > 20000000 || width < 1 || height < 1) throw new Error("截图超出上报限制，请先裁剪");
+  const base = `${origin}/customer_bugtags/v1/projects/${encodeURIComponent(settings.projectCode)}`;
+  const headers = { Authorization: `Bearer ${token}` };
+  const send = async (url: string, body: BodyInit, contentType: string) => {
+    const response = await request(url, { method: "POST", headers: { ...headers, "Content-Type": contentType }, body, credentials: "omit", redirect: "error", signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw new Error(`上报失败（HTTP ${response.status}），请检查配置后重试`);
+    return response.json();
+  };
+  const screenshot = await send(`${base}/screenshots`, new Blob([new Uint8Array(png)], { type: "image/png" }), "image/png");
+  if (!/^[a-f0-9]{32}$/.test(screenshot.screenshot_ref)) throw new Error("截图响应格式错误");
+  const report = await send(`${base}/reports`, JSON.stringify({ project_name: settings.projectName.trim(), reporter_name: settings.reporterName.trim(), report_type: type, description: description.trim(), screenshot_ref: screenshot.screenshot_ref }), "application/json");
+  if (!Number.isSafeInteger(report.id) || report.id < 1) throw new Error("报告响应格式错误");
+  return report.id;
+}
