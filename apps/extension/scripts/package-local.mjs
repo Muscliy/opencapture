@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const extension = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(extension, '../..');
-const portal = process.env.TYH_PORTAL_SOURCE ? resolve(process.env.TYH_PORTAL_SOURCE) : resolve(root, '../TYH-Customer-Portal');
+if (process.env.TYH_PORTAL_SOURCE) throw new Error('External portal sources are not supported; commit apps/customer-portal in this repository');
 const artifacts = join(root, 'artifacts');
 const dist = join(extension, 'dist');
 function run(command, args, cwd = root) {
@@ -30,41 +30,37 @@ try {
   const clipper = join(temp, 'opencapture-extension');
   mkdirSync(clipper);
   run('tar', ['-xf', join(temp, 'clipper.tar'), '-C', clipper]);
-  const vue = join(temp, 'TYH-Customer-Portal');
-  mkdirSync(vue);
+  const vue = join(clipper, 'apps/customer-portal');
+  if (!existsSync(join(vue, 'package.json'))) throw new Error('The committed archive must include apps/customer-portal');
   const hashes = {};
-  function copyInput(relative) {
-    const source = join(portal, relative), stat = lstatSync(source);
-    if (stat.isSymbolicLink() || /(?:^|\/)\.env(?:\.|$)|\.(?:key|pem)$/i.test(relative)) throw new Error('Unsafe portal source input');
+  function inspectInput(relative = '') {
+    const source = join(vue, relative), stat = lstatSync(source);
+    if (stat.isSymbolicLink() || /(?:^|\/)\.env(?:\.|$)|\.(?:key|pem)$/i.test(relative)) throw new Error('Unsafe committed portal source input');
+    if (relative.split('/').some(part => ['.git', 'node_modules', 'dist', 'dist-extension', 'test-results', 'playwright-report', 'artifacts', '.gstack'].includes(part) || part.startsWith('._') || part === '.DS_Store')) throw new Error('Portal archive contains dependencies, generated output or QA artifacts');
     if (stat.isDirectory()) {
-      mkdirSync(join(vue, relative), { recursive: true });
-      for (const child of readdirSync(source)) {
-        if (child !== '.DS_Store' && !child.startsWith('._')) copyInput(`${relative}/${child}`);
-      }
+      for (const child of readdirSync(source)) inspectInput(relative ? `${relative}/${child}` : child);
     } else {
-      cpSync(source, join(vue, relative));
       hashes[relative] = createHash('sha256').update(readFileSync(source)).digest('hex');
     }
   }
-  // Explicit build/test inputs, not the checkout, environment files or business documents.
-  for (const input of ['src', 'public', 'tests', 'package.json', 'package-lock.json', 'index.html', 'env.d.ts', 'tsconfig.json', 'vite.config.ts', 'eslint.config.js', 'playwright.config.ts', 'README.md', 'LICENSE', 'LICENSE.md', 'NOTICE']) {
-    if (existsSync(join(portal, input))) copyInput(input);
-  }
+  // The single Git archive is now the complete corresponding source, including Vue.
+  inspectInput();
   writeFileSync(join(temp, 'SOURCE.json'), JSON.stringify({
     clipperCommit: run('git', ['rev-parse', 'HEAD']),
-    portalBaseCommit: run('git', ['rev-parse', 'HEAD'], portal),
-    portalWorkingTreeSnapshot: true, portalInputSha256: hashes,
+    portalCommit: run('git', ['log', '-1', '--format=%H', '--', 'apps/customer-portal']),
+    portalPath: 'opencapture-extension/apps/customer-portal',
+    portalWorkingTreeSnapshot: false, portalInputSha256: hashes,
   }, null, 2));
-  writeFileSync(join(temp, 'BUILD.md'), '# Local corresponding source\n\nThe Vue source is a read-only working-tree snapshot, including its extension adapter. Mock source/tests contain synthetic fixtures; the extension target excludes them. No environment files or credentials are included.\n\nInstall the existing locked dependencies with npm ci in both applications. Build from opencapture-extension/apps/extension using npm run build. Its sibling TYH-Customer-Portal provides build:extension. Node >=22.12, Rust wasm32-unknown-unknown, wasm-bindgen and the existing WASM toolchain are required; see the included project documentation. TYH_PORTAL_SOURCE may override the Vue path; TYH_PORTAL_NODE_BIN may select a Node architecture matching its installed dependencies.\n');
+  writeFileSync(join(temp, 'BUILD.md'), '# Local corresponding source\n\nAll Clipper and Vue inputs are committed in opencapture-extension. The portal lives in apps/customer-portal; no sibling repository, Git history, environment files or credentials are needed. Mock source/tests use synthetic fixtures and are excluded by the extension build target. SOURCE.json records the single repository commit and portal input SHA256 values.\n\nFrom opencapture-extension run npm run setup, then npm run build:extension. Each app uses its own committed package-lock.json. Node >=22.12, Rust wasm32-unknown-unknown and the exact wasm-bindgen version pinned in Cargo.toml are required; see docs/TYH_CAPTURE.md and docs/LOCAL_TESTING.md. No service on 5173 or any backend port is needed to build.\n');
   const sourceArchive = join(artifacts, 'bugtags-source.tar.gz');
-  run('tar', ['-czf', sourceArchive, '-C', temp, 'opencapture-extension', 'TYH-Customer-Portal', 'SOURCE.json', 'BUILD.md']);
+  run('tar', ['-czf', sourceArchive, '-C', temp, 'opencapture-extension', 'SOURCE.json', 'BUILD.md']);
   cpSync(join(root, 'LICENSE'), join(dist, 'LICENSE'));
   cpSync(join(root, 'docs/TYH_CAPTURE.md'), join(dist, 'TYH_CAPTURE.md'));
   const zip = join(artifacts, 'bugtags-chrome.zip');
   rmSync(zip, { force: true });
   run('zip', ['-qr', zip, '.'], dist);
   writeFileSync(join(artifacts, 'delivery-sha256.json'), JSON.stringify(Object.fromEntries([zip, sourceArchive].map(path => [path.split('/').at(-1), createHash('sha256').update(readFileSync(path)).digest('hex')])), null, 2));
-  console.log('Local Chrome ZIP and combined Clipper/Vue corresponding source refreshed.');
+  console.log('Local Chrome ZIP and single-repository corresponding source refreshed.');
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

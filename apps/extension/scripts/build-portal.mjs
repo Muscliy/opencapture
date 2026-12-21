@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, lstatSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, lstatSync, mkdirSync, rmSync, cpSync, realpathSync } from 'node:fs';
 import { resolve, dirname, join, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const extension = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = process.env.TYH_PORTAL_SOURCE ? resolve(process.env.TYH_PORTAL_SOURCE) : resolve(extension, '../../../TYH-Customer-Portal');
+const root = resolve(extension, '../..');
+if (process.env.TYH_PORTAL_SOURCE) throw new Error('TYH_PORTAL_SOURCE is no longer supported: use the repository apps/customer-portal source');
+const source = resolve(root, 'apps/customer-portal');
+if (!existsSync(join(source, 'package.json'))) throw new Error('Missing repository apps/customer-portal source; no external portal fallback is allowed');
+if (realpathSync(source) !== join(realpathSync(root), 'apps/customer-portal')) throw new Error('Portal source must be a physical directory inside this repository');
 const staging = resolve(extension, '../../artifacts/portal-extension-build');
 const manifest = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
 if (!manifest.scripts?.['build:extension']) throw new Error('Vue source must provide build:extension; website/mock builds cannot substitute for the extension target');
-// Build outputs are kept inside Clipper, never in the read-only Vue checkout.
+// Build the repository-owned extension target; never consult a sibling checkout.
 rmSync(staging, {recursive:true, force:true});
 const buildEnv = { ...process.env };
 if (process.env.TYH_PORTAL_NODE_BIN) buildEnv.PATH = `${process.env.TYH_PORTAL_NODE_BIN}${delimiter}${process.env.PATH ?? ''}`;

@@ -1,5 +1,20 @@
 > 本目录为泰源合 Clipper 内部修改版：确认上报时会向配置的服务发送截图与描述。当前界面、授权与验证说明见 [泰源合 Clipper](docs/TYH_CAPTURE.md)。上游许可证与署名保留，下面为原项目说明。
 
+## 仓内构建泰源合 Clipper
+
+完整客户门户源码位于 `apps/customer-portal`，扩展源码位于 `apps/extension`，在本仓库内共同构建。无需同级 Vue 仓库、运行中的门户网站或环境文件。
+
+使用 Node.js 22.12 或以上版本，安装 Rust 的 `wasm32-unknown-unknown` target 和与根 `Cargo.toml` 精确匹配的 wasm-bindgen CLI，然后在仓库根目录执行：
+
+```sh
+npm run setup
+npm run build:extension
+```
+
+两个应用分别使用各自提交的锁文件安装依赖。普通成品输出到 `apps/extension/dist`，其中 `portal/` 来自仓内门户的 `build:extension` 目标。Chrome 开发者模式加载这个目录；已有安装点击“重新加载”。构建不需要启动或停止任何本地网站及 OS 系统服务。
+
+`npm run typecheck`、`npm test` 和 `npm run test:packaging` 分别运行类型、单元及本地打包检查。提交源码并完成普通构建后，`npm run package:local` 刷新 `artifacts/bugtags-chrome.zip` 与 `artifacts/bugtags-source.tar.gz`；后者包含同一 Git 提交中的扩展、完整门户源码、锁文件、构建说明和校验信息。外部 `TYH_PORTAL_SOURCE` 覆盖不再支持；旧本地 Vue 仓库不删除，也不作为构建输入。
+
 # OpenCapture
 
 **The open-source alternative to GoFullPage and FireShot — no access to your other tabs, nothing uploaded.** [opencapture.app](https://opencapture.app)

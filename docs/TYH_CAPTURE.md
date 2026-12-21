@@ -133,7 +133,7 @@
 
 “进入门户”深青色按钮现在始终位于两个截图按钮下方，主动点击后在前台普通标签打开打包的 `portal/index.html`。没有 iframe、外部 Vue 站点或另一套门户 UI。旧 `portalUrl` 继续保存且不作 API 来源；门户仅读取 `bugtagsSettings.server`。缺配置时引导打开打包的 `options.html`；权限不足时只在用户点击“授权访问服务器”后申请该主机。Chrome 主机匹配模式本身不区分端口。截图上报原 Bearer、PNG、JSON 与会话密钥存储均未更改；门户沿用自身 Cookie 会话，不读取或传递截图项目密钥。
 
-构建从同级 `TYH-Customer-Portal` 单一源码调用 `npm run build:extension -- --outDir <Clipper>/artifacts/portal-extension-build`，整体复制为 `apps/extension/dist/portal/`，资源路径相对、hash 路由与现有 MV3 CSP 兼容。普通 `npm run build` 已包含此步骤；缺失源码或构建失败会直接失败，不回退网站或 mock。可用 `TYH_PORTAL_SOURCE` 指定源码位置。当前机器两个仓库安装依赖的 CPU 架构不同，因此主构建使用 arm64 Node22.23.1，`TYH_PORTAL_NODE_BIN=/Users/leehu/.nvm/versions/node/v22.12.0/bin` 仅为 Vue 子进程选择匹配现有依赖的 x64 Node；没有改依赖或环境文件。
+此前实现（已被下文仓内构建替代）：构建从同级 `TYH-Customer-Portal` 单一源码调用 `npm run build:extension -- --outDir <Clipper>/artifacts/portal-extension-build`，整体复制为 `apps/extension/dist/portal/`，资源路径相对、hash 路由与现有 MV3 CSP 兼容。普通 `npm run build` 已包含此步骤；缺失源码或构建失败会直接失败，不回退网站或 mock。可用 `TYH_PORTAL_SOURCE` 指定源码位置。当前机器两个仓库安装依赖的 CPU 架构不同，因此主构建使用 arm64 Node22.23.1，`TYH_PORTAL_NODE_BIN=/Users/leehu/.nvm/versions/node/v22.12.0/bin` 仅为 Vue 子进程选择匹配现有依赖的 x64 Node；没有改依赖或环境文件。
 
 实际验证与边界：
 
@@ -179,3 +179,31 @@
 脱敏证据保存在 `artifacts/assignee-live-result.json`、`assignee-live-retry-result.json`（含首次401断言差异）、`assignee-live-finish-result.json`、`assignee-default-refresh-result.json`、`assignee-server-verification.json`。本轮只改Clipper，Vue与服务端源码未改；门户与雅博403仍为独立事项。未推送、发布或部署。
 
 原 `apps/extension/dist` 及 `artifacts/bugtags-chrome.zip`、`artifacts/bugtags-source.tar.gz` 刷新后，用户在Chrome扩展管理页点“重新加载”，关闭旧编辑器并重新截图；无需卸载或清空设置/授权。保留AGPL-3.0-or-later及上游署名，随安装包提供对应源码。
+
+## 完整门户源码迁入本仓库
+
+原门户Worker先仅提交 `apps/customer-portal`（`fc51d21`，76个净源码文件），扩展构建整合随后单独提交。原 `TYH-Customer-Portal` 本地仓库及其已有改动保留，5173与18923服务不停止或改动。Vue目录继续由原门户Worker负责；本轮整合只修改根构建入口、扩展构建/打包脚本、回归测试与交付说明。
+
+现在唯一构建输入是仓内 `apps/customer-portal`。`apps/extension/scripts/build-portal.mjs` 固定调用该目录的 `build:extension -- --outDir <仓根>/artifacts/portal-extension-build`，将相对资源整体复制至原 `apps/extension/dist/portal`。缺少仓内源码、目录指向仓外的符号链接、旧 `TYH_PORTAL_SOURCE` 覆盖均明确失败，不查找兄弟仓库或网站产物。门户继续使用既有Vue界面、hash路由、扩展设置和API，不修改扩展ID、权限、CSP、配置存储或鉴权。
+
+在仓库根目录使用：
+
+```sh
+npm run setup
+npm run typecheck
+npm test
+npm run test:packaging
+npm run build:extension
+```
+
+`setup` 分别对两个仓内应用执行 `npm ci`，使用各自已提交的锁文件，不迁入或复用外部node_modules；根包本身不新增依赖。需要Node.js >=22.12、Rust wasm32 target和与Cargo.toml精确匹配的wasm-bindgen CLI。应用已迁入同仓，干净安装可在同一Node架构下完成，不需要此前外部Vue仓库的x64依赖或额外服务。Vue构建模式由其Vite mode确定，不携带任何.env文件。
+
+源码提交干净且普通构建完成后，根目录 `npm run package:local` 生成：
+
+- `artifacts/bugtags-chrome.zip`：普通扩展与内置完整门户，附上游许可证和说明。
+- `artifacts/bugtags-source.tar.gz`：单一已提交仓库的完整源码树 `opencapture-extension/`，其中包含 `apps/customer-portal`、扩展、各自锁文件及构建脚本；不再另拼外部Vue工作树快照。
+- `SOURCE.json`、`BUILD.md`（归档内）及 `artifacts/delivery-sha256.json`：记录整合提交、门户目录最后提交、逐文件校验和根目录重建命令。分发检查拒绝门户环境/密钥文件、符号链接、依赖目录、生成或QA产物；归档无Git历史。
+
+新增打包回归用临时合成仓库验证：无兄弟目录也能构建、外部路径覆盖拒绝、缺源码不回退、仓外链接拒绝、源码包只含单仓已提交Vue代码及锁文件、环境文件被拒绝。新增成品门户回归使用独立headed Chrome与明确合成API，覆盖设置齿轮、内置入口、登录、问题和需求列表/详情/截图、两类验收关单、重载和退出，检查本地资源无失败、无iframe、没有传截图Bearer给门户。此类前端回归不宣称完成新的真实服务端或雅博403验收。
+
+用户继续在Chrome管理页对原路径插件点“重新加载”，关闭旧门户/编辑器标签后重开即可；不必卸载或清空配置。没有推送、发布或部署。实际干净检出、完整构建与成品回归结果在本节交付验证中记录。

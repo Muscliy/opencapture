@@ -1,0 +1,15 @@
+{
+  "name": "tyh-clipper",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "setup": "npm ci --prefix apps/extension && npm ci --prefix apps/customer-portal",
+    "build": "npm --prefix apps/extension run build",
+    "build:extension": "npm run build",
+    "typecheck": "npm --prefix apps/extension run typecheck && npm --prefix apps/customer-portal run typecheck",
+    "test": "npm --prefix apps/extension test && npm --prefix apps/customer-portal test",
+    "test:packaging": "node --test apps/extension/scripts/portal-packaging.test.mjs",
+    "package:local": "node apps/extension/scripts/package-local.mjs"
+  }
+}
