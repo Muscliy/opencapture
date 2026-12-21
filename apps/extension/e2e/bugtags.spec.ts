@@ -61,7 +61,12 @@ for (const mode of ["selected", "full", "visible"]) for (const reportType of ["b
   const settings = live || { server: "https://bugtags.example.test", projectCode: "demo", projectName: "项目", reporterName: "测试", token: "local-test-only" };
   await editor.evaluate(async values => { const { token, ...config } = values; await chrome.storage.local.set({ bugtagsSettings: config }); await chrome.storage.session.set({ bugtagsToken: token || "" }); }, settings);
   await expect(editor.locator('[name="server"]')).toHaveCount(0);
-  await expect(editor.locator('[name="description"]')).toBeVisible();
+  await expect(editor.getByRole('textbox', {name:'描述', exact:true})).toBeEditable();
+  await expect(editor.locator('[name="description"]')).toHaveAttribute('placeholder','请输入描述');
+  await expect(editor.getByText('描述',{exact:true})).toHaveCount(0);
+  await editor.locator('#submitReport').click();
+  await expect(editor.locator('#bugtagsStatus')).toHaveText('请填写描述');
+  expect(bodies).toHaveLength(0);
   await expect(editor.locator('#bugtags button')).toHaveCount(1);
   await editor.locator('[name="description"]').fill('独立描述\n第二行');
   expect(bodies).toHaveLength(0);
