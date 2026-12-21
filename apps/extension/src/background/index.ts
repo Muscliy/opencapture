@@ -407,7 +407,7 @@ async function handleRequest(request: PopupRequest): Promise<PopupResponse> {
       return { ok: true, report, pngDataUrls: images.map((img) => bytesToDataUrl(img, "image/png")), openedEditor };
     }
     case "captureVisible": {
-      const tab = await getActiveTab();
+      const tab = await getCaptureTab(request.detached);
       const { report, images } = await captureVisibleOnly(tab.windowId, tab.id);
       await openEditorWithBytes(images[0]!, report.dpr, 1, { url: tab.url ?? "", capturedAt: Date.now() });
       await setLastCaptureUi({ report, openedEditor: true });
@@ -631,6 +631,7 @@ if (__OPENCAPTURE_E2E__) {
     // branching without a second tab whose Playwright-driven activation
     // fights the popup's real activeTab target. See capture.spec.ts.
     captureVisibleViaHandleRequest: () => handleRequest({ action: "captureVisible" }),
+    captureSelectedViaHandleRequest: () => handleRequest({ action: "captureSelectedArea" }),
     // Same reasoning for the full-page branch, which is where the decision
     // this exists to test actually lives: whether a capture is finished for
     // the user or handed back to them to decide (see needsFormatChoice).

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures";
-for (const mode of ["selected", "full"]) for (const reportType of ["bug", "request"]) test(`capture ${mode} and annotate ${reportType}, with separate confirmation and description`, async ({ context, serviceWorker }) => {
+for (const mode of ["selected", "full", "visible"]) for (const reportType of ["bug", "request"]) test(`capture ${mode} and annotate ${reportType}, with separate confirmation and description`, async ({ context, serviceWorker }) => {
   await serviceWorker.evaluate(async type => { await chrome.storage.session.set({ bugtagsReportType: type }); }, reportType);
   const page = await context.newPage();
   await page.goto("http://localhost:8934/ruler-3000.html");
@@ -13,6 +13,11 @@ for (const mode of ["selected", "full"]) for (const reportType of ["bug", "reque
       return globalThis.__test.captureFullPage(tabId,windowId);
     },tabInfo);
     expect(await page.evaluate(()=>window.scrollY)).toBe(350);
+  } else if (mode === 'visible') {
+    await serviceWorker.evaluate(async ({tabId,windowId}) => {
+      // @ts-expect-error test-only capture hook
+      return globalThis.__test.captureVisibleOnly(windowId,tabId);
+    },tabInfo);
   } else {
   const capture = serviceWorker.evaluate(async ({tabId,windowId}) => {
     // @ts-expect-error test-only capture hook
@@ -27,6 +32,12 @@ for (const mode of ["selected", "full"]) for (const reportType of ["bug", "reque
     serviceWorker.evaluate(async () => globalThis.__test.openEditor())]);
   await expect(editor.locator("#canvasStack")).not.toHaveClass(/loading/);
   await expect(editor.locator("#canvasWrap textarea")).toHaveCount(0);
+  if (mode === 'visible') {
+    const viewport = await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+    const size = await editor.locator('#canvas').evaluate(element=>({width:(element as HTMLCanvasElement).width,height:(element as HTMLCanvasElement).height}));
+    expect(size.height/size.width).toBeCloseTo(viewport.height/viewport.width,3);
+    expect(size.height).toBeLessThan(3000*size.width/viewport.width);
+  }
   if (mode === 'full') {
     const bottom = await editor.locator('#canvas').evaluate((element) => { const c=element as HTMLCanvasElement; return {height:c.height, pixel:[...c.getContext('2d')!.getImageData(c.width-20,c.height-40,1,1).data].slice(0,3)}; });
     expect(bottom.height).toBeGreaterThanOrEqual(3000);

@@ -94,7 +94,7 @@ export type PopupRequest =
   // for the next popup to show, since this one will not be there to hear it.
   // See background/target-tab.ts.
   | { action: "captureFullPage"; detached?: boolean }
-  | { action: "captureVisible" }
+  | { action: "captureVisible"; detached?: boolean }
   | { action: "captureSelectedArea"; detached?: boolean }
   // `handoff` chains the export straight into OpenPdfEdit, so the one click
   // that asked for a PDF also carries it there — the alternative being a

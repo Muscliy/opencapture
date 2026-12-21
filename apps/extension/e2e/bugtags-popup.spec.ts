@@ -7,6 +7,7 @@ test('Chinese minimal popup, first authorization, existing settings and correct 
   await expect(page.getByText('Sign in', { exact: true })).toHaveCount(0);
   await expect(page.locator('details').first()).not.toHaveAttribute('open', '');
   await page.locator('summary').first().click();
+  await expect(page.locator('[name=captureMode]')).toHaveValue('visible');
   await expect(page.locator('#authorization')).toHaveAttribute('open', '');
   for (const [name, value] of Object.entries({ server:'https://example.test', projectCode:'existing-code', reporterName:'测试操作员', token:'temporary-test-only' })) await page.locator(`[name=${name}]`).fill(value);
   await page.getByRole('button', { name:'保存', exact:true }).click();
@@ -22,7 +23,7 @@ test('Chinese minimal popup, first authorization, existing settings and correct 
     await page.evaluate(() => { chrome.runtime.sendMessage = async message => { (window as unknown as { lastCapture: unknown }).lastCapture=message; return { ok:false }; }; });
     await page.locator(`[data-type=${type}]`).click();
     await expect.poll(() => page.evaluate(async () => (await chrome.storage.session.get('bugtagsReportType')).bugtagsReportType)).toBe(type);
-    expect(await page.evaluate(() => (window as unknown as {lastCapture:unknown}).lastCapture)).toEqual({action:'captureFullPage',detached:true});
+    expect(await page.evaluate(() => (window as unknown as {lastCapture:unknown}).lastCapture)).toEqual({action:'captureVisible',detached:true});
   }
 });
 test('editor has no configuration fields and directs first use to settings', async ({ context, extensionId }) => {
