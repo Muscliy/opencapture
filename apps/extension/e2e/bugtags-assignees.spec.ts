@@ -7,7 +7,9 @@ async function setup(context:import('@playwright/test').BrowserContext,worker:im
 }
 async function editor(context:import('@playwright/test').BrowserContext,id:string){
  const page=await context.newPage();await page.goto(`chrome-extension://${id}/editor.html`);
- await page.evaluate(()=>{const c=document.querySelector('#canvas') as HTMLCanvasElement;c.width=1600;c.height=3000;c.getContext('2d')!.fillRect(0,0,10,10);document.querySelector('#canvasStack')!.classList.remove('loading');});
+  // These cases exercise assignment/JSON/retry semantics. Native large-image
+  // encoding and pixel coordinates have their own sidebar/capture regressions.
+  await page.evaluate(()=>{const c=document.querySelector('#canvas') as HTMLCanvasElement;c.width=100;c.height=100;c.getContext('2d')!.fillRect(0,0,10,10);document.querySelector('#canvasStack')!.classList.remove('loading');});
  return page;
 }
 for(const type of ['bug','request'])for(const manual of [false,true])test(`${type} ${manual?'explicit developer':'default owner'} keeps reporter and retry payload`,async({context,serviceWorker,extensionId})=>{
