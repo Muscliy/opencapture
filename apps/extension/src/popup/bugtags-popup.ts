@@ -1,4 +1,4 @@
-import { portalUrl } from '../chrome/portal-url';
+import { openPortal } from '../chrome/open-portal';
 import { openSettings } from '../chrome/open-settings';
 import { captureAction } from './capture-mode';
 import { POPUP_PRESENCE_PORT_NAME } from '../background/target-tab';
@@ -8,26 +8,7 @@ import { takeDetachedFailure } from '../chrome/detached-failure';
 chrome.runtime.connect({ name: POPUP_PRESENCE_PORT_NAME });
 const status = document.querySelector('output')!;
 document.getElementById('settings')!.addEventListener('click', () => { void openSettings(message => { status.textContent = message; }); });
-const portalButton = document.getElementById('enterPortal') as HTMLButtonElement;
-const updatePortal = async () => {
-  try {
-    const stored = await chrome.storage.local.get('bugtagsSettings');
-    portalButton.hidden = !portalUrl(stored.bugtagsSettings?.portalUrl);
-  } catch { portalButton.hidden = true; status.textContent = '无法读取门户链接，请重新打开插件'; }
-};
-void updatePortal();
-chrome.storage.onChanged.addListener(changes => { if (changes.bugtagsSettings) void updatePortal(); });
-portalButton.addEventListener('click', () => {
-  void (async () => {
-    try {
-      const stored = await chrome.storage.local.get('bugtagsSettings');
-      const url = portalUrl(stored.bugtagsSettings?.portalUrl);
-      if (!url) { portalButton.hidden = true; return; }
-      await chrome.tabs.create({url, active:true});
-    }
-    catch { status.textContent = '无法打开门户，请重试'; }
-  })();
-});
+document.getElementById('enterPortal')!.addEventListener('click', () => { void openPortal(message => { status.textContent = message; }); });
 void takeDetachedFailure().then(failure => { if (failure) status.textContent = '截图失败，请切换到普通网页或缩短页面后重试'; });
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-type]')) button.addEventListener('click', () => {
   void (async () => {

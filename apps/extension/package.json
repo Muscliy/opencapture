@@ -7,7 +7,7 @@
   "scripts": {
     "build:wasm": "bash scripts/build-wasm.sh",
     "icons": "node scripts/generate-icons.mjs",
-    "build": "npm run build:wasm && vite build && node scripts/copy-static.mjs && node scripts/seal-content-scripts.mjs",
+    "build": "npm run build:wasm && vite build && node scripts/copy-static.mjs && node scripts/seal-content-scripts.mjs && npm run build:portal",
     "build:firefox": "npm run build:wasm && TARGET_BROWSER=firefox vite build && TARGET_BROWSER=firefox node scripts/copy-static.mjs && node scripts/seal-content-scripts.mjs dist-firefox",
     "dev": "npm run build:wasm && vite build --watch",
     "typecheck": "tsc --noEmit",
@@ -18,7 +18,8 @@
     "android:run": "npm run build:firefox && web-ext run --source-dir=dist-firefox -t firefox-android",
     "publish:firefox": "npm run build:firefox && web-ext sign --source-dir=dist-firefox --artifacts-dir=web-ext-artifacts --channel=listed --api-key=\"$WEB_EXT_API_KEY\" --api-secret=\"$WEB_EXT_API_SECRET\"",
     "e2e:firefox": "node e2e-firefox/text-tool.mjs dist-firefox",
-    "check:urls": "node scripts/check-external-urls.mjs"
+    "check:urls": "node scripts/check-external-urls.mjs",
+    "build:portal": "node scripts/build-portal.mjs"
   },
   "dependencies": {
     "@openapps/sdk": "file:./vendor/sdk",

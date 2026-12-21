@@ -128,3 +128,28 @@
 - 测试未访问用户门户、真实服务端、OSS、生产、演示或日常Chrome，也未读取其配置或密钥；仅本地合成数据。临时浏览器和18904服务已关闭，没有推送、发布或部署。
 
 实现文件在验证过程中已由外部提交为 `b0e0d91`（update ai），本轮保留该提交不改写，验证记录单独归档。原 dist、安装ZIP和对应源码已刷新。用户在扩展管理页点重新加载，打开齿轮设置门户链接并保存即可；需要取消入口时清空该字段再保存。
+
+## 内置完整客户门户（本轮生效）
+
+“进入门户”深青色按钮现在始终位于两个截图按钮下方，主动点击后在前台普通标签打开打包的 `portal/index.html`。没有 iframe、外部 Vue 站点或另一套门户 UI。旧 `portalUrl` 继续保存且不作 API 来源；门户仅读取 `bugtagsSettings.server`。缺配置时引导打开打包的 `options.html`；权限不足时只在用户点击“授权访问服务器”后申请该主机。Chrome 主机匹配模式本身不区分端口。截图上报原 Bearer、PNG、JSON 与会话密钥存储均未更改；门户沿用自身 Cookie 会话，不读取或传递截图项目密钥。
+
+构建从同级 `TYH-Customer-Portal` 单一源码调用 `npm run build:extension -- --outDir <Clipper>/artifacts/portal-extension-build`，整体复制为 `apps/extension/dist/portal/`，资源路径相对、hash 路由与现有 MV3 CSP 兼容。普通 `npm run build` 已包含此步骤；缺失源码或构建失败会直接失败，不回退网站或 mock。可用 `TYH_PORTAL_SOURCE` 指定源码位置。当前机器两个仓库安装依赖的 CPU 架构不同，因此主构建使用 arm64 Node22.23.1，`TYH_PORTAL_NODE_BIN=/Users/leehu/.nvm/versions/node/v22.12.0/bin` 仅为 Vue 子进程选择匹配现有依赖的 x64 Node；没有改依赖或环境文件。
+
+实际验证与边界：
+
+- 在授权的 `feat/tyh` 工作，不改 `dev`；Vue 源仓只读，适配器由原门户 Worker 实现，没有修改服务端。
+- `npm run typecheck` 与24文件179项单元测试通过。首次直接运行单元命令因系统默认 x64 Node 与 Clipper arm64 Rollup 不匹配启动失败，改用已有 arm64 Node 后通过，没有删除锁文件或重装依赖。
+- E2E专用构建8项通过：两种分类×三种真实合成截图、整页底部像素与滚动恢复、可见区域尺寸、拖选取消零上传、旧设置与三种方式保存。最终恢复普通构建，无 `host_permissions`，optional权限与CSP不变。
+- 普通构建门户、独立设置、既有捕获映射及同页描述/必填/重试/关闭回归：9项中8项首跑通过，另1项关闭浏览器context时超时，单独原样重跑1项通过；未修改断言或产品逻辑掩盖超时。门户专项另检查前台标签、缺配置打开打包设置、忽略旧网站链接、保存后权限引导，未点击前零申请和零外网请求，显式拒绝后零API请求。该确定性拒绝测试模拟权限返回值，不声称重新完成原生拒绝验收。
+- 全新 headed Chrome for Testing 加载**原** `apps/extension/dist`，实际ID为 `mnoiekhogkmeklalmocmfepaegamcpkg`。只在精确来源获准的专用合成环境 `https://localhost:18457` 验证，没有运行 Vue 服务。使用受限本机文件提供的合成凭据，不打印凭据、Cookie、响应正文或登录截图。显式点击授权后原生允许按钮由目标测试进程操作，随后实际会话和API成功；生产权限不预授予。
+- A问题记录#1：登录、关闭并重开同一隔离profile后会话恢复、问题列表、详情、截图解码、验收200关单、退出204通过。B需求记录#2：登录、需求列表、详情、截图解码、验收200关单、退出204通过；B访问A详情返回404。B初始合成记录误标为bug导致需求列表为空，先记录真实失败；由服务端Worker修正为request后补验成功，未重写A已关闭记录。
+- 安全证据仅记录状态码/路径/布尔结果，位于本机 `artifacts/portal-live-result.json`（含首轮B夹具失败）与 `artifacts/portal-live-finish-result.json`（补验成功）。本轮使用直接加载的popup扩展页点击入口；没有声称重新点击原生工具栏菜单。实际gear工具栏验证范围见前轮记录。
+- 隔离HTTPS为自签名测试证书，浏览器测试context使用 `ignoreHTTPSErrors:true`，没有修改系统信任或成品TLS行为；不能将此结果视为正式HTTPS证书部署验收。没有访问真实OSS、客户数据、现行日常服务或日常Chrome；测试浏览器已关闭，保留其他Worker的隔离服务。
+
+分发时运行 `node apps/extension/scripts/package-local.mjs`：要求Clipper源码已提交且为普通构建，生成 `artifacts/bugtags-chrome.zip` 与 `artifacts/bugtags-source.tar.gz`，以及 `delivery-sha256.json`。对应源码归档包含Clipper提交源码、Vue实际构建/测试输入的工作树快照和逐文件SHA256及基准提交；Vue未提交的扩展适配器也包含在内，不虚称为已提交Vue版本。仅复制明确白名单源码、配置和测试，排除环境文件、密钥、依赖目录、客户文档与运行数据。Vue源中的mock测试夹具为合成数据，extension成品不包含mock入口或演示密钥。保留OpenCapture AGPL-3.0-or-later、署名与源码交付义务，ZIP附许可证与说明。
+
+用户在Chrome扩展管理页对原路径插件点击“重新加载”，关闭旧门户标签，再点“进入门户”；齿轮仍打开同一独立设置页。无需卸载或清空已有配置。正式OS系统还需管理员按其部署策略允许实际扩展来源与会话，隔离A/B结果不代表雅博项目验收。
+
+### 用户输入项目代号的403诊断边界
+
+只读核对Vue代码： “无法加载项目／没有访问该项目门户的权限”映射HTTP403；401（含会话失效）、404与网络失败各有独立处理。403文本本身不能区分服务端来源限制和项目访问限制。`yabo`是用户提供的项目代号，不能当作系统生成的项目门户密钥。当前只证实上述专用合成环境；没有读取用户日常Chrome的服务器配置、密钥或Cookie，因此不能判定用户实际连到隔离、试点或其他环境。后续最少信息是设置中的脱敏服务器origin和失败请求的状态码/非敏感error code，不需要密钥或Cookie；不得据此放宽授权或替用户试密钥。
