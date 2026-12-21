@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-extension
+coverage
+playwright-report
+test-results
+.npm-cache
+.e2e-cache
+.gstack
+*.local
+.DS_Store
+.env
+.env.*
+*.log
