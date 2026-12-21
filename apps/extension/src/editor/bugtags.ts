@@ -21,7 +21,7 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.bugtagsSettings || changes.bugtagsToken) void loadSettings();
   });
-  settingsLink.addEventListener('click', event => { event.preventDefault(); void chrome.tabs.create({ url: chrome.runtime.getURL('popup.html#settings') }); });
+  settingsLink.addEventListener('click', event => { event.preventDefault(); void chrome.runtime.openOptionsPage(); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (busy) return;
