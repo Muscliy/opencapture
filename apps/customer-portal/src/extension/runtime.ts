@@ -61,6 +61,8 @@ export interface ChromeLike {
     onRemoved?: ChromePermissionsEvent
   }
   runtime?: {
+    id?: string
+    sendMessage?(message: unknown): Promise<unknown> | void
     openOptionsPage?(): Promise<void> | void
     getURL?(path: string): string
   }

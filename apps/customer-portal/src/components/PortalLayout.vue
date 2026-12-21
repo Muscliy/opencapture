@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { SESSION_EXPIRED_MESSAGE, describePortalError, isSessionExpiredError } from '@/api/errorMessages'
@@ -7,6 +7,10 @@ import { isPortalApiError } from '@/api/errors'
 import { usePortalApi, useRuntimeConfig } from '@/api/injection'
 import type { PortalProject } from '@/api/types'
 import { portalWideContentKey } from '@/composables/portalLayout'
+import {
+  portalEntryAuthKey,
+  type PortalEntryAuthorizeReason,
+} from '@/composables/portalEntryAuth'
 import {
   portalSessionKey,
   type PortalSession,
@@ -21,6 +25,8 @@ import PortalSidebar from './PortalSidebar.vue'
 const route = useRoute()
 const api = usePortalApi()
 const config = useRuntimeConfig()
+const entryAuth = inject(portalEntryAuthKey, null)
+let entryAttempted = false
 
 const rawProjectCode = computed(() => {
   const value = route.params.projectCode
@@ -57,10 +63,12 @@ function resetToLocked(message: string | null = null): void {
 }
 
 function lock(message: string | null = null): void {
+  entryAuth?.cancel('user_cancelled')
   resetToLocked(message)
 }
 
 function expire(message = SESSION_EXPIRED_MESSAGE): void {
+  entryAuth?.cancel('session_expired')
   resetToLocked(message)
 }
 
@@ -68,7 +76,19 @@ function clearAccessError(): void {
   accessError.value = null
 }
 
-async function restore(codeValue: string): Promise<void> {
+function entryAuthErrorMessage(reason: PortalEntryAuthorizeReason): string {
+  if (reason === 'unauthorized') return '访问密钥无效或已失效，请重新输入。'
+  if (reason === 'forbidden') return '没有访问该项目门户的权限。'
+  if (reason === 'revoked' || reason === 'expired') return SESSION_EXPIRED_MESSAGE
+  if (reason === 'permission_required') return '缺少访问服务器的权限，请重新授权后重试。'
+  if (reason === 'network_error') return '无法连接 OS 系统，请检查网络后重试。'
+  if (reason === 'snapshot_mismatch') return '服务器或项目配置已改变，请重新进入门户。'
+  if (reason === 'unsupported') return '当前扩展版本不支持自动授权，请输入项目访问密钥。'
+  if (reason === 'not_available') return '未找到可用的扩展授权，请重新进入门户或输入访问密钥。'
+  return '操作失败，请稍后重试。'
+}
+
+async function restore(codeValue: string, allowEntryAuth = false): Promise<void> {
   const ticket = ++attempt
   projectCode.value = codeValue
   project.value = null
@@ -85,16 +105,45 @@ async function restore(codeValue: string): Promise<void> {
   try {
     const result = await api.restoreSession(codeValue)
     if (ticket !== attempt) return
+    entryAuth?.cancel('session_valid')
     project.value = result.project
     state.value = 'ready'
   } catch (error) {
     if (ticket !== attempt) return
     if (isPortalApiError(error) && error.kind === 'unauthorized') {
+      const code = error.code
+      if (code === 'session_revoked' || code === 'session_expired') {
+        entryAuth?.cancel(code === 'session_expired' ? 'session_expired' : 'session_revoked')
+        accessError.value = isSessionExpiredError(error) ? SESSION_EXPIRED_MESSAGE : null
+        state.value = 'locked'
+        return
+      }
+      if (
+        code === 'session_required' &&
+        allowEntryAuth &&
+        !entryAttempted &&
+        entryAuth?.canAuthorize(codeValue)
+      ) {
+        entryAttempted = true
+        const outcome = await entryAuth.authorize(codeValue)
+        if (ticket !== attempt || rawProjectCode.value !== codeValue) return
+        if (outcome.reason === 'cancelled') return
+        if (outcome.ok && outcome.reason === 'authenticated') {
+          await restore(codeValue, false)
+          return
+        }
+        entryAuth?.cancel('restore_failed')
+        accessError.value = entryAuthErrorMessage(outcome.reason)
+        state.value = 'locked'
+        return
+      }
+      entryAuth?.cancel('restore_failed')
       // 没有会话时静默展示密钥入口；会话过期或被服务端撤销时给出明确提示。
       accessError.value = isSessionExpiredError(error) ? SESSION_EXPIRED_MESSAGE : null
       state.value = 'locked'
       return
     }
+    entryAuth?.cancel('restore_failed')
     if (isPortalApiError(error) && error.kind === 'not_found') {
       accessError.value = describePortalError(error, 'project')
       state.value = 'locked'
@@ -107,12 +156,13 @@ async function restore(codeValue: string): Promise<void> {
 
 async function retry(): Promise<void> {
   accessError.value = null
-  await restore(projectCode.value)
+  await restore(projectCode.value, false)
 }
 
 async function unlock(rawKey: string): Promise<void> {
   const keyValue = rawKey.trim()
   if (!keyValue || authenticating.value) return
+  entryAuth?.cancel('manual_login')
   const codeValue = projectCode.value
   const ticket = ++attempt
   authenticating.value = true
@@ -136,6 +186,7 @@ async function unlock(rawKey: string): Promise<void> {
 
 async function logout(): Promise<void> {
   if (loggingOut.value) return
+  entryAuth?.cancel('user_logout')
   const codeValue = projectCode.value
   const ticket = attempt
   loggingOut.value = true
@@ -155,8 +206,11 @@ async function logout(): Promise<void> {
   }
 }
 
-watch(rawProjectCode, (value) => {
-  void restore(value)
+watch(rawProjectCode, (value, previous) => {
+  if (entryAuth?.claim && entryAuth.claim.projectCode !== value) {
+    entryAuth.cancel('route_changed')
+  }
+  void restore(value, previous === undefined)
 }, { immediate: true })
 
 watch(() => route.fullPath, () => {
@@ -178,6 +232,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  entryAuth?.cancel('unmounted')
   attempt += 1
   window.removeEventListener('keydown', handleKeydown)
 })
