@@ -478,6 +478,10 @@
         border-radius: var(--radius-sm);
       }
     #downloadPng,#downloadPdf,#copyToClipboard,#saveSummary,#toolWatermark,#toolFrame,#saveSettingsPanel,#framePanel,#watermarkPanel,#watermarkGatePanel{display:none!important}
+#submitReport{display:block;width:100%;padding:10px 16px;margin-top:10px;border:1px solid #409EFF;border-radius:6px;background:#409EFF;color:#102b44;font:600 15px system-ui;cursor:pointer}
+      #submitReport:hover:not(:disabled){background:#79bbff;border-color:#79bbff}
+      #submitReport:focus-visible{outline:3px solid #153e75;outline-offset:3px}
+      #submitReport:disabled{background:#a0cfff;border-color:#a0cfff;color:#29445f;cursor:wait}
 </style>
   </head>
   <body>
@@ -751,11 +755,11 @@
         </div>
       </div>
     </div>
-    <form id="bugtags" style="flex:none;padding:12px;max-height:40vh;overflow:auto" aria-label="泰源合 Clipper 上报">
-      <button id="continueReport" type="button">继续</button>
-      <button id="openBugtagsSettings" type="button" hidden>打开设置</button>
-      <div id="reportConfirmation" hidden><label>描述<textarea name="description" rows="3" required style="display:block;width:100%;box-sizing:border-box"></textarea></label><button type="submit">确认上报</button><button id="cancelReport" type="button">返回标注</button></div>
+    <form id="bugtags" novalidate style="flex:none;padding:12px;max-height:40vh;overflow:auto" aria-label="泰源合 Clipper 上报">
+      <label>描述<textarea name="description" rows="3" required maxlength="5000" style="display:block;width:100%;box-sizing:border-box"></textarea></label>
       <output id="bugtagsStatus" role="status"></output>
+      <a id="openBugtagsSettings" href="../popup/popup.html#settings" hidden>打开设置</a>
+      <button id="submitReport" type="submit">上报</button>
     </form>
     <script type="module" src="./editor.ts"></script>
   </body>

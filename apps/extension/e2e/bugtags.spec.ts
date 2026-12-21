@@ -50,11 +50,10 @@ for (const mode of ["selected", "full"]) for (const reportType of ["bug", "reque
   const settings = live || { server: "https://bugtags.example.test", projectCode: "demo", projectName: "项目", reporterName: "测试", token: "local-test-only" };
   await editor.evaluate(async values => { const { token, ...config } = values; await chrome.storage.local.set({ bugtagsSettings: config }); await chrome.storage.session.set({ bugtagsToken: token || "" }); }, settings);
   await expect(editor.locator('[name="server"]')).toHaveCount(0);
-  await editor.locator('#continueReport').click();
+  await expect(editor.locator('[name="description"]')).toBeVisible();
+  await expect(editor.locator('#bugtags button')).toHaveCount(1);
   await editor.locator('[name="description"]').fill('独立描述\n第二行');
-  await editor.locator('#cancelReport').click();
   expect(bodies).toHaveLength(0);
-  await editor.locator('#continueReport').click();
   await editor.locator('button[type="submit"]').click();
   await expect(editor.locator("#bugtagsStatus")).toHaveText(live ? /^已提交 #\d+$/ : "已提交 #23");
   if (live) return;

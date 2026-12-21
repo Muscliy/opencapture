@@ -30,10 +30,12 @@ test('editor has no configuration fields and directs first use to settings', asy
   await page.goto(`chrome-extension://${extensionId}/editor.html`);
   await expect(page).toHaveTitle('泰源合 Clipper');
   await expect(page.locator('[name=server],[name=projectCode],[name=reporterName],[name=token],[name=reportType]')).toHaveCount(0);
-  await page.locator('#continueReport').click();
+  await page.locator('[name=description]').fill('测试描述');
+  await page.locator('#submitReport').click();
   await expect(page.locator('#bugtagsStatus')).toHaveText('请先完成设置与授权');
   await expect(page.locator('#openBugtagsSettings')).toBeVisible();
-  await expect(page.locator('#reportConfirmation')).toBeHidden();
+  await expect(page.locator('[name=description]')).toBeVisible();
+  await expect(page.locator('#bugtags button')).toHaveCount(1);
 });
 test('both buttons block missing or invalid saved configuration before any capture', async ({ context, extensionId }) => {
   const page=await context.newPage();await page.goto(`chrome-extension://${extensionId}/popup.html`);
