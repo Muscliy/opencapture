@@ -231,3 +231,18 @@ npm run build:extension
 本轮在独立临时源码树完成普通构建，并只对其候选dist运行headed Chrome与合成API：19项中的18项首跑通过，焦点测试因在CSS过渡中采样而失败；改为等待真实过渡结束后，3项展示/权限专项全部通过。覆盖纯姓名、空默认、手选、默认省略、原样重试、错误与过时响应保护、无自动权限申请、键盘拒绝/鼠标允许的显式入口、描述默认与两类焦点状态、必填和输入、侧栏大图及关闭零上传。类型检查通过。默认与键盘聚焦截图已查看，候选证据保存在 `artifacts/assignee-presentation-candidate/`。
 
 当前原dist正受18923 HTTP授权现场保护，本轮先保留候选，等待协调者确认安全后才更新原dist及既有交付。未操作该授权测试的Chrome窗口/profile、本机服务、日常浏览器、真实数据或门户源码；事项42优先级及事项43门户直达未混入本提交。没有推送、发布或部署。
+
+## 门户入口自动带入已配置项目
+
+“进入门户”每次点击读取现有 `bugtagsSettings.projectCode`，去除首尾空白，按截图配置已有的项目代号规则（1–128 位字母、数字、下划线或连字符）校验，直接打开打包门户的 `#/p/<projectCode>`。设置切换项目后立即使用最新代号。缺失或无效时仍打开原项目输入页；存储读取或新标签打开失败显示原中文错误。旧网站链接继续不参与导航。
+
+本次只传递项目路由，不读取会话密钥，不改变门户 Cookie 登录和权限验证；已登录项目由门户原逻辑恢复会话，未登录仍需项目访问授权。不新增依赖、存储键或权限。
+
+验证：
+
+- 新入口单测在修复前复现未带项目及未读取最新配置的问题；修复后 `npm --prefix apps/extension test` 全部 211 项通过。
+- `npm --prefix apps/extension run typecheck` 通过。
+- 在扩展目录使用 Node.js 22 执行 `npm exec -- vite build && node scripts/copy-static.mjs && node scripts/seal-content-scripts.mjs && npm run build:portal` 成功，更新原 `apps/extension/dist`。复用未修改的现有 WASM 产物，本次未重新编译 Rust；门户构建包含 Vue 类型检查。
+- 扩展目录 `CLIPPER_HEADED=1 npm exec -- playwright test e2e/bugtags-portal.spec.ts e2e/bundled-portal-flow.spec.ts` 4 项通过，使用独立浏览器与合成接口。覆盖无配置、无效代号、有效项目直达、登录后关闭再从插件打开自动恢复、两类列表/详情/截图/验收、退出与刷新；请求绑定配置项目且不传截图 Bearer。不代表真实服务端或客户项目授权验收。
+
+在 Chrome 扩展管理页点击“重新加载”，关闭旧门户页，再点击插件“进入门户”即可。无需升级 OS 系统模块、重启服务或清空插件设置。

@@ -15,3 +15,18 @@ test('always-visible entry packages the full Vue portal and ignores the old webs
  await options.getByRole('button',{name:'保存',exact:true}).click();await expect(portal.getByRole('heading',{name:'授权访问服务器',exact:true})).toBeVisible();expect(await portal.evaluate(()=>(window as unknown as {permissionCalls:unknown[]}).permissionCalls)).toEqual([]);expect(external).toEqual([]);
  await portal.getByRole('button',{name:'授权访问服务器',exact:true}).click();expect(await portal.evaluate(()=>(window as unknown as {permissionCalls:unknown[]}).permissionCalls)).toEqual([{origins:['https://api.example.test/*']}]);expect(external).toEqual([]);expect(errors).toEqual([]);
 });
+
+for (const projectCode of ['', '../invalid']) {
+ test(`entry keeps the project form for missing or invalid project configuration: ${projectCode}`,async({context,extensionId,serviceWorker})=>{
+  await serviceWorker.evaluate(async code=>{await chrome.storage.local.set({bugtagsSettings:{server:'https://portal-entry.example.test',projectCode:code}});},projectCode);
+  await context.addInitScript(()=>{chrome.permissions.contains=async()=>true;});
+  const external:string[]=[];
+  context.on('request',request=>{if(/^https?:/.test(request.url()))external.push(request.url());});
+  const popup=await context.newPage();await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  const [portal]=await Promise.all([context.waitForEvent('page'),popup.getByRole('button',{name:'进入门户',exact:true}).click()]);
+  await expect(portal).toHaveURL(`chrome-extension://${extensionId}/portal/index.html#/`);
+  await expect(portal.getByRole('heading',{name:'进入项目门户',exact:true})).toBeVisible();
+  await expect(portal.locator('#portal-project-code')).toHaveValue('');
+  expect(external).toEqual([]);
+ });
+}
