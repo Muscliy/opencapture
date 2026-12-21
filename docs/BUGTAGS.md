@@ -1,3 +1,5 @@
+> 当前简化界面与项目密钥状态见 [TYH Capture](TYH_CAPTURE.md)；以下保留先前接口及联调记录。
+
 # Bugtags 内部上报版本
 
 2026-12-21：来源 https://github.com/Open-Capture/OpenCapture.git，基点 `bfaa9136fd31deb8b7cf6ea2baa85fef8263308d`，独立目录 `/Users/leehu/Code/yabo/opencapture-extension`，本地分支 `dev`。原同名文档识别工程未修改。

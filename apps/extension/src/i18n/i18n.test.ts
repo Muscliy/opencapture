@@ -130,8 +130,8 @@ describe("resolveLocale", () => {
     expect(resolveLocale(["fi", "nb", "ko"])).toBe("ko");
   });
 
-  it("falls back to English when nothing matches", () => {
-    expect(resolveLocale(["fi", "is"])).toBe("en");
-    expect(resolveLocale([])).toBe("en");
+  it("defaults to Simplified Chinese when nothing matches", () => {
+    expect(resolveLocale(["fi", "is"])).toBe("zh-Hans");
+    expect(resolveLocale([])).toBe("zh-Hans");
   });
 });

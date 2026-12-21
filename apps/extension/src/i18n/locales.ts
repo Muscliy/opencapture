@@ -41,7 +41,7 @@ export const LOCALES: readonly LocaleDef[] = [
   { code: "pt", name: "Português" },
 ] as const;
 
-export const DEFAULT_LOCALE = "en";
+export const DEFAULT_LOCALE = "zh-Hans";
 
 /**
  * Maps whatever the browser reports onto a locale we actually have.

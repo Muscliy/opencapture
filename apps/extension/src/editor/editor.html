@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" sizes="48x48" href="/icons/icon48.png" />
     <link rel="icon" sizes="16x16" href="/icons/icon16.png" />
-    <title>OpenCapture Editor</title>
+    <title>TYH Capture</title>
     <link rel="stylesheet" href="../styles/main.css" />
     <style>
       html,
@@ -477,7 +477,8 @@
         border: var(--border-width) solid var(--border-hairline);
         border-radius: var(--radius-sm);
       }
-    </style>
+    #downloadPng,#downloadPdf,#copyToClipboard,#saveSummary,#toolWatermark,#toolFrame,#saveSettingsPanel,#framePanel,#watermarkPanel,#watermarkGatePanel{display:none!important}
+</style>
   </head>
   <body>
     <div id="toolbar">
@@ -750,17 +751,10 @@
         </div>
       </div>
     </div>
-    <form id="bugtags" style="flex:none;max-height:40vh;overflow:auto;padding:12px;display:grid;gap:8px" aria-label="Bugtags 上报">
-      <details open><summary>上报配置</summary>
-        <label>服务地址 <input name="server" type="url" required placeholder="https://服务地址"></label>
-        <label>项目代号 <input name="projectCode" required></label>
-        <label>项目名称 <input name="projectName" required></label>
-        <label>使用人姓名 <input name="reporterName" required></label>
-      </details>
-      <label>限期 API key <input name="token" type="password" autocomplete="off" required></label>
-      <label>类型 <select name="reportType"><option value="bug">问题</option><option value="request">需求</option></select></label>
-      <label>描述 <textarea name="description" rows="3" style="display:block;width:100%;box-sizing:border-box" required></textarea></label>
-      <button type="submit">上传标记截图并上报</button>
+    <form id="bugtags" style="flex:none;padding:12px;max-height:40vh;overflow:auto" aria-label="TYH Capture 上报">
+      <button id="continueReport" type="button">继续</button>
+      <button id="openBugtagsSettings" type="button" hidden>打开设置</button>
+      <div id="reportConfirmation" hidden><label>描述<textarea name="description" rows="3" required style="display:block;width:100%;box-sizing:border-box"></textarea></label><button type="submit">确认上报</button><button id="cancelReport" type="button">返回标注</button></div>
       <output id="bugtagsStatus" role="status"></output>
     </form>
     <script type="module" src="./editor.ts"></script>

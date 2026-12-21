@@ -110,13 +110,7 @@ export function setLocale(next: string, options: { persist?: boolean } = {}): vo
  */
 export function initLocale(): void {
   if (typeof window === "undefined") return;
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    // See setLocale — the browser's own preference is a good enough answer.
-  }
-  const preferred = stored ? [stored] : [...(navigator.languages ?? [navigator.language])];
+  const preferred = ["zh-Hans"];
   setLocale(resolveLocale(preferred), { persist: false });
 }
 
