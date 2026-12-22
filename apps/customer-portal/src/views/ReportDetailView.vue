@@ -29,6 +29,7 @@ import LoadingState from '@/components/LoadingState.vue'
 import PortalIcon from '@/components/PortalIcon.vue'
 import ProgressTimeline from '@/components/ProgressTimeline.vue'
 import ReportScreenshot from '@/components/ReportScreenshot.vue'
+import ReportAttachments from '@/components/ReportAttachments.vue'
 import ToneBadge from '@/components/ToneBadge.vue'
 
 const props = defineProps<{ reportId: string }>()
@@ -331,6 +332,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
             <p v-if="report.resolution" class="preserve-lines">{{ report.resolution }}</p>
             <p v-else class="muted-text">暂未填写处理结果</p>
           </section>
+          <ReportAttachments :project-code="projectCode" :report-id="report.id" :attachments="report.attachments ?? []" @unauthorized="session.expire()" />
           <ReportScreenshot
             :state="screenshotState"
             :object-url="screenshotObjectUrl"

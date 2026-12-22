@@ -1,6 +1,7 @@
 import type {
   AcceptanceStatus,
   PortalProject,
+  PortalAttachment,
   PortalReportDetail,
   PortalReportSummary,
   ReportStatus,
@@ -137,10 +138,19 @@ export function parseReportListEnvelope(payload: unknown): PortalReportSummary[]
   return envelope.reports.map(parseReportSummary)
 }
 
+function parseAttachment(value: unknown): PortalAttachment {
+  const item = expectRecord(value, 'attachment')
+  const size = expectPositiveInteger(item, 'size')
+  if (size > 50 * 1024 * 1024) throw new ResponseFormatError('附件超出大小限制')
+  return { id: expectPositiveInteger(item, 'id'), name: expectNonEmptyString(item, 'name'), size, media_type: expectNullableString(item, 'media_type') }
+}
+
 export function parseReportDetail(value: unknown): PortalReportDetail {
   const report = expectRecord(value, 'report')
+  if (report.attachments !== undefined && (!Array.isArray(report.attachments) || report.attachments.length > 5)) throw new ResponseFormatError('附件列表格式无效')
   return {
     ...parseReportSummary(report),
+    ...(Array.isArray(report.attachments) ? { attachments: report.attachments.map(parseAttachment) } : {}),
     description: expectString(report, 'description'),
     resolution: expectNullableString(report, 'resolution'),
     accepted_by_name: expectNullableString(report, 'accepted_by_name'),

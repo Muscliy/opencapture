@@ -28,7 +28,10 @@ export interface PortalReportSummary {
   updated_at: string
 }
 
+export interface PortalAttachment { id: number; name: string; size: number; media_type: string | null }
+
 export interface PortalReportDetail extends PortalReportSummary {
+  attachments?: PortalAttachment[]
   description: string
   resolution: string | null
   accepted_by_name: string | null
@@ -53,6 +56,7 @@ export interface PortalApi {
   logout(projectCode: string): Promise<void>
   listReports(projectCode: string): Promise<PortalReportSummary[]>
   getReport(projectCode: string, reportId: number): Promise<PortalReportDetail>
+  getReportAttachment?(projectCode: string, reportId: number, attachmentId: number): Promise<Blob>
   getReportScreenshot(projectCode: string, reportId: number): Promise<Blob>
   acceptReport(projectCode: string, reportId: number, acceptorName: string): Promise<PortalReportDetail>
 }

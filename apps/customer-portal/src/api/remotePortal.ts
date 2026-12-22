@@ -209,6 +209,17 @@ export function createRemotePortal(options: RemotePortalOptions): PortalApi {
       const { payload, status } = await request(`${projectPath(projectCode)}/reports/${reportId}`)
       return parseResponse(parseReportEnvelope, payload, status)
     },
+    async getReportAttachment(projectCode: string, reportId: number, attachmentId: number): Promise<Blob> {
+      ensureReportId(reportId)
+      ensureReportId(attachmentId)
+      return executeRequest(`${projectPath(projectCode)}/reports/${reportId}/attachments/${attachmentId}?inline=1`, { accept: '*/*' }, async (response, status) => {
+        if (!response.ok) throw mapHttpError(status, extractErrorCode(parseJsonText(await response.text())))
+        const blob = await response.blob()
+        if (!blob.size || blob.size > 50 * 1024 * 1024) throw new PortalApiError('unexpected', 'Attachment size out of range', { status })
+        const allowed = ['image/png', 'image/jpeg', 'image/webp', 'video/webm', 'video/mp4', 'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/mpeg']
+        return allowed.includes(blob.type) ? blob : new Blob([blob], { type: 'application/octet-stream' })
+      })
+    },
     async getReportScreenshot(projectCode: string, reportId: number): Promise<Blob> {
       ensureReportId(reportId)
       return requestScreenshot(`${projectPath(projectCode)}/reports/${reportId}/screenshot`)
