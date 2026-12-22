@@ -10,7 +10,7 @@ const status = document.querySelector('output')!;
 document.getElementById('settings')!.addEventListener('click', () => { void openSettings(message => { status.textContent = message; }); });
 document.getElementById('enterPortal')!.addEventListener('click', () => { void openPortal(message => { status.textContent = message; }); });
 void takeDetachedFailure().then(failure => { if (failure) status.textContent = '截图失败，请切换到普通网页或缩短页面后重试'; });
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-type]')) button.addEventListener('click', () => {
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-type], [data-record-type]')) button.addEventListener('click', () => {
   void (async () => {
     const [local, session] = await Promise.all([chrome.storage.local.get(['bugtagsSettings', 'bugtagsCaptureMode']), chrome.storage.session.get('bugtagsToken')]);
     const missing = missingCaptureField(local.bugtagsSettings, session.bugtagsToken);
@@ -18,6 +18,11 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-type]')
       const labels: Record<string,string> = {server:'服务器地址',projectCode:'项目代号',reporterName:'操作员',token:'项目密钥'};
       status.textContent = `请先填写有效的${labels[missing]}`;
       await openSettings(message => { status.textContent = message; });
+      return;
+    }
+    if (button.dataset.recordType) {
+      await chrome.tabs.create({ url: chrome.runtime.getURL(`recorder.html?type=${button.dataset.recordType}`), active: true });
+      window.close();
       return;
     }
     await chrome.storage.session.set({ bugtagsReportType: button.dataset.type });

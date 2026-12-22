@@ -28,6 +28,7 @@ function flattenHtmlEntry(nestedRelPath, flatName) {
 
 flattenHtmlEntry("src/popup/popup.html", "popup.html");
 flattenHtmlEntry("src/editor/editor.html", "editor.html");
+flattenHtmlEntry("src/recorder/recorder.html", "recorder.html");
 flattenHtmlEntry("src/options/options.html", "options.html");
 flattenHtmlEntry("src/account/account.html", "account.html");
 flattenHtmlEntry("src/history/history.html", "history.html");

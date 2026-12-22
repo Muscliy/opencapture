@@ -102,6 +102,7 @@ export default defineConfig({
         popup: resolve(__dirname, "src/popup/popup.html"),
         options: resolve(__dirname, "src/options/options.html"),
         editor: resolve(__dirname, "src/editor/editor.html"),
+        recorder: resolve(__dirname, "src/recorder/recorder.html"),
         account: resolve(__dirname, "src/account/account.html"),
         history: resolve(__dirname, "src/history/history.html"),
         background: resolve(__dirname, "src/background/index.ts"),

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>泰源合 Clipper · 录屏上报</title>
+    <style>
+      :root { color-scheme: light; font: 14px/1.6 system-ui, sans-serif; color: #182033; background: #fafbfc; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { max-width: 1280px; margin: auto; padding: 24px; }
+      header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+      h1 { margin: 0; font-size: 22px; }
+      header span, footer { color: #68788d; font-size: 12px; }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+      .recording { min-width: 0; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      button, select, textarea, input { font: inherit; }
+      button { padding: 9px 16px; border: 1px solid #cdd5df; border-radius: 8px; color: inherit; background: white; cursor: pointer; }
+      button:disabled { opacity: .55; cursor: default; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #153e75; outline-offset: 3px; }
+      #startRecording, #submitReport { background: #1675d1; border-color: #1675d1; color: white; }
+      #startRecording:hover:enabled, #submitReport:hover:enabled { background: #1263b2; }
+      #stopRecording { color: #b42318; border-color: #b42318; }
+      #recordingStatus { display: block; min-height: 26px; margin: 14px 0; }
+      video { display: block; width: 100%; max-height: 65vh; background: #182033; border-radius: 8px; }
+      .video-actions { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+      a { color: #1263b2; }
+      form { display: grid; gap: 16px; }
+      .assignee-field { display: grid; gap: 6px; min-width: 0; }
+      .assignee-field > span { color: #68788d; font-size: 12px; overflow-wrap: anywhere; }
+      .assignee-controls { display: flex; align-items: center; gap: 10px; }
+      select, textarea { width: 100%; padding: 8px; border: 1px solid #cdd5df; border-radius: 6px; background: white; }
+      textarea { resize: vertical; min-height: 140px; }
+      input[type=file] { width: 100%; }
+      #bugtagsStatus { overflow-wrap: anywhere; }
+      #bugtagsStatus:empty { display: none; }
+      footer { margin-top: 28px; }
+      @media (max-width: 760px) { body { padding: 16px; } main { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+    </style>
+  </head>
+  <body>
+    <header><h1>问题录屏</h1><span>泰源合 Clipper</span></header>
+    <main>
+      <section class="recording" aria-label="录屏">
+        <div class="controls">
+          <button id="startRecording" type="button">开始录屏</button>
+          <button id="stopRecording" type="button" hidden>停止录制</button>
+          <label><input id="recordMicrophone" type="checkbox" /> 麦克风讲解</label>
+        </div>
+        <output id="recordingStatus" role="status" aria-live="off"></output>
+        <video id="recordingPreview" controls playsinline hidden aria-label="录屏预览"></video>
+        <div class="video-actions">
+          <a id="downloadRecording" hidden>下载视频</a>
+          <button id="discardRecording" type="button" hidden>删除录屏</button>
+        </div>
+      </section>
+      <form id="bugtags" novalidate aria-label="泰源合 Clipper 上报">
+        <div class="assignee-field"><label for="reportAssignee">经办人</label><div class="assignee-controls"><select id="reportAssignee" name="assignee" aria-describedby="assigneeStatus"><option value=""></option></select><a id="reloadAssignees" href="#" aria-label="刷新经办人" title="刷新经办人">↻</a></div><span id="assigneeStatus" role="status"></span></div>
+        <div class="assignee-field"><label for="reportPriority">优先级</label><select id="reportPriority" name="priority" aria-describedby="priorityStatus" disabled><option value="highest">最高</option><option value="high">高</option><option value="medium" selected>中</option><option value="low">低</option><option value="lowest">最低</option></select><span id="priorityStatus" role="status">优先级能力未确认，暂不可选择</span></div>
+        <textarea name="description" aria-label="描述" placeholder="请输入描述" rows="5" required maxlength="5000"></textarea>
+        <div class="assignee-field"><label for="reportAttachments">其他附件</label><input type="file" id="reportAttachments" name="attachments" multiple disabled aria-describedby="attachmentStatus" /><span id="attachmentStatus" role="status">服务暂未确认附件支持</span></div>
+        <output id="bugtagsStatus" role="status"></output>
+        <a id="openBugtagsSettings" href="options.html" hidden>打开设置</a>
+        <button id="submitReport" type="submit" disabled>上报</button>
+      </form>
+    </main>
+    <footer>基于 OpenCapture · AGPL-3.0-or-later</footer>
+    <script type="module" src="./recorder.ts"></script>
+  </body>
+</html>
