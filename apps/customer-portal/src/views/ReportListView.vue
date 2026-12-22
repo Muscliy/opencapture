@@ -57,6 +57,7 @@ const statusCounts = computed<Record<ReportStatusFilter, number>>(() => {
   const counts: Record<ReportStatusFilter, number> = {
     all: reports.value.length,
     todo: 0,
+    reopened: 0,
     in_progress: 0,
     pending_acceptance: 0,
     closed: 0,

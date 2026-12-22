@@ -70,10 +70,10 @@ describe('问题页桌面分栏', () => {
     )
     const openRow = rows.find((row) => row.text().includes('#101'))
     expect(openRow?.text()).toContain('注塑机温度曲线偶发丢失')
-    expect(openRow?.text()).toContain('待处理')
+    expect(openRow?.text()).toContain('打开')
     const pendingRow = rows.find((row) => row.text().includes('#103'))
     expect(pendingRow?.text()).toContain('扫码上料后工单状态未刷新')
-    expect(pendingRow?.text()).toContain('待验收')
+    expect(pendingRow?.text()).toContain('已解决')
     expect(rows.every((row) => !row.text().includes('上报人'))).toBe(true)
     expect(wrapper.findAll('.issue-row--selected')).toHaveLength(0)
     expect(wrapper.get('.issue-row[href="/p/demo-project/reports/103"]').attributes('title')).toBe(
@@ -90,19 +90,19 @@ describe('问题页桌面分栏', () => {
     const selected = wrapper.findAll('.issue-row--selected')
     expect(selected).toHaveLength(1)
     expect(selected[0]!.text()).toContain('#103')
-    expect(selected[0]!.text()).toContain('待验收')
+    expect(selected[0]!.text()).toContain('已解决')
     expect(selected[0]!.attributes('aria-current')).toBe('page')
     expect(wrapper.find('.issue-list-pane .page-heading h2').text()).toBe('问题')
     expect(wrapper.get('.issue-row').attributes('href')).toBe('/p/demo-project/reports/103?status=pending_acceptance')
 
     expect(wrapper.find('h1').text()).toBe('扫码上料后工单状态未刷新')
-    expect(wrapper.find('.detail-header__badges').text()).toContain('待验收')
+    expect(wrapper.find('.detail-header__badges').text()).toContain('已解决')
     expect(wrapper.find('.content-panel').text()).toContain('问题描述')
     expect(wrapper.find('.content-panel').text()).toContain('扫码上料成功后，工单看板仍停留在“待上料”状态')
     expect(wrapper.find('.screenshot-panel img').attributes('alt')).toBe(
       '问题截图：扫码上料后工单状态未刷新',
     )
-    expect(buttonByText(wrapper, '验收通过').exists()).toBe(true)
+    expect(buttonByText(wrapper, '验收并关闭').exists()).toBe(true)
     expect(wrapper.get('.back-link').attributes('href')).toBe(
       '/p/demo-project/issues?status=pending_acceptance',
     )
@@ -223,9 +223,9 @@ describe('问题页桌面分栏', () => {
     expect(wrapper.find('.page-heading__meta').text()).toBe('共 1 条')
     expect(wrapper.findAll('.status-tabs .el-tabs__item').map((tab) => tab.text().replace(/\s+/g, ''))).toEqual([
       '全部1',
-      '待处理0',
-      '处理中0',
-      '待验收1',
+      '打开0', '重新打开0',
+      '进行中0',
+      '已解决1',
       '已关闭0',
     ])
 
@@ -250,7 +250,7 @@ describe('问题页桌面分栏', () => {
     await settle()
     const pendingTab = wrapper
       .findAll('.status-tabs .el-tabs__item')
-      .find((tab) => tab.text().startsWith('待验收'))
+      .find((tab) => tab.text().startsWith('已解决'))
     await pendingTab!.trigger('click')
     await settle()
     expect(router.currentRoute.value.query).toMatchObject({ status: 'pending_acceptance', q: '扫码' })
@@ -271,8 +271,8 @@ describe('问题页桌面分栏', () => {
     const api = await createLoggedInMockPortal(() => new Date('2026-12-21T06:00:00Z'))
     const { wrapper } = await mountPortal('/p/demo-project/reports/103', api)
 
-    expect(wrapper.get('.issue-row--selected').text()).toContain('待验收')
-    await buttonByText(wrapper, '验收通过').trigger('click')
+    expect(wrapper.get('.issue-row--selected').text()).toContain('已解决')
+    await buttonByText(wrapper, '验收并关闭').trigger('click')
     await wrapper.find('#acceptor-name').setValue('张三')
     await wrapper.find('.dialog-body').trigger('submit')
     await settle()
@@ -282,7 +282,7 @@ describe('问题页桌面分栏', () => {
     expect(selected.text()).toContain('#103')
     expect(selected.text()).toContain('已关闭')
     expect(selected.attributes('aria-current')).toBe('page')
-    expect(selected.text()).not.toContain('待验收')
+    expect(selected.text()).not.toContain('已解决')
   })
 
   it('验收关单后同步左栏状态计数，筛选切到已关闭时仍高亮当前记录，待验收筛选下移出该行', async () => {
@@ -291,21 +291,21 @@ describe('问题页桌面分栏', () => {
 
     const tabTexts = () =>
       wrapper.findAll('.status-tabs .el-tabs__item').map((tab) => tab.text().replace(/\s+/g, ''))
-    expect(tabTexts()).toEqual(['全部4', '待处理1', '处理中1', '待验收1', '已关闭1'])
-    await buttonByText(wrapper, '验收通过').trigger('click')
+    expect(tabTexts()).toEqual(['全部4', '打开1', '重新打开0', '进行中1', '已解决1', '已关闭1'])
+    await buttonByText(wrapper, '验收并关闭').trigger('click')
     await wrapper.find('#acceptor-name').setValue('张三')
     await wrapper.find('.dialog-body').trigger('submit')
     await settle()
-    expect(tabTexts()).toEqual(['全部4', '待处理1', '处理中1', '待验收0', '已关闭2'])
+    expect(tabTexts()).toEqual(['全部4', '打开1', '重新打开0', '进行中1', '已解决0', '已关闭2'])
     expect(wrapper.get('.issue-row--selected').text()).toContain('已关闭')
 
     const pendingTab = wrapper
       .findAll('.status-tabs .el-tabs__item')
-      .find((tab) => tab.text().startsWith('待验收'))
+      .find((tab) => tab.text().startsWith('已解决'))
     await pendingTab!.trigger('click')
     await settle()
     expect(wrapper.findAll('.issue-row')).toHaveLength(0)
-    expect(wrapper.text()).toContain('暂无待验收问题')
+    expect(wrapper.text()).toContain('暂无已解决问题')
     expect(wrapper.find('h1').text()).toBe('扫码上料后工单状态未刷新')
     expect(wrapper.findAll('button').some((button) => button.text() === '验收通过')).toBe(false)
 

@@ -37,7 +37,7 @@ test.describe('QA regressions', () => {
     await page.goto('/#/p/demo-project/reports/103')
     await expect(page.getByRole('heading', { name: '扫码上料后工单状态未刷新' })).toBeVisible()
 
-    const trigger = page.getByRole('button', { name: '验收通过', exact: true })
+    const trigger = page.getByRole('button', { name: '验收并关闭', exact: true })
     await trigger.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()

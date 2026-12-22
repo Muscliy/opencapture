@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
-import { ACCEPTOR_NAME_MAX_LENGTH } from '@/api/types'
+import { ACCEPTOR_NAME_MAX_LENGTH, REOPEN_REASON_MAX_LENGTH } from '@/api/types'
 import PortalIcon from './PortalIcon.vue'
 
 const props = defineProps<{
   open: boolean
   loading: boolean
   error: string | null
+  mode?: 'close' | 'reopen'
 }>()
 
 const emit = defineEmits<{ close: []; confirm: [acceptorName: string]; 'clear-error': [] }>()
@@ -20,6 +21,10 @@ const panelRef = ref<HTMLElement | null>(null)
 const titleId = 'acceptance-dialog-title'
 const noteId = 'acceptance-dialog-note'
 const errorId = 'acceptance-dialog-error'
+const reopening = computed(() => props.mode === 'reopen')
+const fieldId = computed(() => reopening.value ? 'reopen-reason' : 'acceptor-name')
+const fieldLabel = computed(() => reopening.value ? '重新打开原因' : '验收人姓名')
+const maxLength = computed(() => reopening.value ? REOPEN_REASON_MAX_LENGTH : ACCEPTOR_NAME_MAX_LENGTH)
 const displayError = computed(() => localError.value ?? props.error ?? null)
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -112,12 +117,12 @@ function submit(): void {
   if (props.loading) return
   const trimmed = acceptorName.value.trim()
   if (!trimmed) {
-    localError.value = '请填写验收人姓名'
+    localError.value = `请填写${fieldLabel.value}`
     inputRef.value?.focus()
     return
   }
-  if (trimmed.length > ACCEPTOR_NAME_MAX_LENGTH) {
-    localError.value = `验收人姓名不能超过 ${ACCEPTOR_NAME_MAX_LENGTH} 个字符`
+  if (trimmed.length > maxLength.value) {
+    localError.value = `${fieldLabel.value}不能超过 ${maxLength.value} 个字符`
     return
   }
   localError.value = null
@@ -189,26 +194,29 @@ onBeforeUnmount(() => {
       tabindex="-1"
     >
       <header class="dialog-header">
-        <h2 :id="titleId">验收通过</h2>
+        <h2 :id="titleId">{{ reopening ? '重新打开' : '验收通过' }}</h2>
         <button type="button" class="icon-button" aria-label="关闭" :disabled="loading" @click="requestClose">
           <PortalIcon name="close" :size="18" />
         </button>
       </header>
 
       <form class="dialog-body" novalidate @submit.prevent="submit">
-        <p :id="noteId" class="dialog-note">确认后，OS 系统将自动关闭该记录，并保存验收人姓名与验收时间。</p>
+        <p :id="noteId" class="dialog-note">
+          {{ reopening ? '填写需要继续处理的原因，提交后记录会回到处理队列。'
+            : '确认后，OS 系统将自动关闭该记录，并保存验收人姓名与验收时间。' }}
+        </p>
 
         <div class="form-field">
-          <label for="acceptor-name">验收人姓名</label>
+          <label :for="fieldId">{{ fieldLabel }}</label>
           <input
-            id="acceptor-name"
+            :id="fieldId"
             ref="inputRef"
             v-model="acceptorName"
             type="text"
-            name="acceptor-name"
-            :maxlength="ACCEPTOR_NAME_MAX_LENGTH"
-            autocomplete="name"
-            placeholder="请输入验收人姓名"
+            :name="fieldId"
+            :maxlength="maxLength"
+            :autocomplete="reopening ? 'off' : 'name'"
+            :placeholder="`请输入${fieldLabel}`"
             :disabled="loading"
             :aria-invalid="displayError ? 'true' : undefined"
             :aria-describedby="displayError ? errorId : undefined"
@@ -221,7 +229,7 @@ onBeforeUnmount(() => {
             取消
           </button>
           <button type="submit" class="button button--primary" :disabled="loading">
-            {{ loading ? '提交中…' : '确认验收通过' }}
+            {{ loading ? '提交中…' : reopening ? '确认重新打开' : '确认验收通过' }}
           </button>
         </div>
       </form>

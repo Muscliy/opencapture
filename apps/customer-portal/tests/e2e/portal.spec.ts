@@ -90,7 +90,7 @@ test('客户门户主流程：手填项目代号、共用密钥、问题需求�
   await expect(page.locator('.issue-row')).toHaveCount(4)
   const pendingIssueRow = page.locator('.issue-row', { hasText: '扫码上料后工单状态未刷新' })
   await expect(pendingIssueRow).toContainText('#103')
-  await expect(pendingIssueRow).toContainText('待验收')
+  await expect(pendingIssueRow).toContainText('已解决')
   await expect(pendingIssueRow).not.toContainText('上报人')
   await expect(page.locator('.issue-row__title', { hasText: '扫码上料后工单状态未刷新' })).toHaveCSS(
     'overflow-wrap',
@@ -103,14 +103,14 @@ test('客户门户主流程：手填项目代号、共用密钥、问题需求�
   await expect(page.getByRole('heading', { name: '扫码上料后工单状态未刷新' })).toBeVisible()
   await expect(page.locator('.issue-workspace--detail')).toBeVisible()
   await expect(page.locator('.issue-row--selected')).toContainText('#103')
-  await expect(page.locator('.timeline__step--current')).toContainText('待验收')
+  await expect(page.locator('.timeline__step--current')).toContainText('已解决')
   await expect(page.locator('.info-panel')).toContainText('李工')
   await expect(page.locator('.content-panel', { hasText: '处理结果' })).toContainText(
     '已修复工单状态刷新逻辑，并补充断网重连后的补偿刷新。',
   )
 
   await page.screenshot({ path: 'test-results/desktop-detail.png', fullPage: true })
-  await page.getByRole('button', { name: '验收通过', exact: true }).click()
+  await page.getByRole('button', { name: '验收并关闭', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByLabel('验收人姓名')).toBeFocused()
@@ -168,20 +168,20 @@ test('左侧栏与问题状态 Tabs：可靠数量、筛选、明细返回保留
   const tabTexts = (await page.locator('.status-tabs .el-tabs__item').allInnerTexts()).map((text) =>
     text.replace(/\s+/g, ''),
   )
-  expect(tabTexts).toEqual(['全部4', '待处理1', '处理中1', '待验收1', '已关闭1'])
+  expect(tabTexts).toEqual(['全部4', '打开1', '重新打开0', '进行中1', '已解决1', '已关闭1'])
   await expect(page.locator('.issue-row')).toHaveCount(4)
-  for (const label of ['全部', '待处理', '处理中', '待验收', '已关闭']) {
-    await expect(page.locator('.status-tabs .el-tabs__item', { hasText: label })).toBeVisible()
+  for (const label of ['全部', '打开', '重新打开', '进行中', '已解决', '已关闭']) {
+    await expect(page.getByRole('tab', { name: new RegExp(`^${label}(?:\\s|$)`) })).toBeVisible()
   }
 
-  await page.locator('.status-tabs .el-tabs__item', { hasText: '待验收' }).click()
+  await page.locator('.status-tabs .el-tabs__item', { hasText: '已解决' }).click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/issues\?status=pending_acceptance$/)
   await expect(page.locator('.issue-row')).toHaveCount(1)
   const pendingRow = page.locator('.issue-row')
   await expect(pendingRow).toContainText('扫码上料后工单状态未刷新')
   await expect(pendingRow).toContainText('#103')
-  await expect(pendingRow).toContainText('待验收')
-  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('待验收')
+  await expect(pendingRow).toContainText('已解决')
+  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('已解决')
 
   await pendingRow.click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/reports\/103\?status=pending_acceptance$/)
@@ -190,7 +190,7 @@ test('左侧栏与问题状态 Tabs：可靠数量、筛选、明细返回保留
   await expect(page.locator('.issue-row--selected')).toContainText('#103')
   await page.locator('.back-link').click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/issues\?status=pending_acceptance$/)
-  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('待验收')
+  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('已解决')
   await expect(page.locator('.issue-row')).toHaveCount(1)
 
   await page.locator('.status-tabs .el-tabs__item', { hasText: '已关闭' }).click()
@@ -254,7 +254,7 @@ test('宽屏问题分栏使用可用宽度，左栏筛选与紧凑列表对齐�
   expect(wideLayout.lastTabRight).toBeLessThanOrEqual(wideLayout.sideRight + 1)
   await page.screenshot({ path: 'test-results/desktop-wide-issues.png', fullPage: true })
 
-  await page.locator('.status-tabs .el-tabs__item', { hasText: '待验收' }).click()
+  await page.locator('.status-tabs .el-tabs__item', { hasText: '已解决' }).click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/issues\?status=pending_acceptance$/)
   await page.locator('.issue-row', { hasText: '扫码上料后工单状态未刷新' }).click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/reports\/103\?status=pending_acceptance$/)
@@ -339,7 +339,7 @@ test.describe('窄屏布局', () => {
   await expect(page.locator('.issue-placeholder')).toBeHidden()
   await expect(page.locator('.issue-row')).toHaveCount(4)
   await expectNoHorizontalOverflow(page)
-  await page.locator('.status-tabs .el-tabs__item', { hasText: '待验收' }).click()
+  await page.locator('.status-tabs .el-tabs__item', { hasText: '已解决' }).click()
   await expect(page.locator('.issue-row')).toHaveCount(1)
   await expectNoHorizontalOverflow(page)
   await page.screenshot({ path: 'test-results/mobile-issues.png', fullPage: true })
@@ -354,7 +354,7 @@ test.describe('窄屏布局', () => {
 
   await page.locator('.back-link').click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/issues\?status=pending_acceptance$/)
-  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('待验收')
+  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('已解决')
   await expect(page.locator('.issue-row')).toHaveCount(1)
   await expect(page.locator('.issue-list-pane')).toBeVisible()
   await expectNoHorizontalOverflow(page)
@@ -363,7 +363,7 @@ test.describe('窄屏布局', () => {
   await expect(page.getByRole('heading', { name: '扫码上料后工单状态未刷新' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
 
-  await page.getByRole('button', { name: '验收通过', exact: true }).click()
+  await page.getByRole('button', { name: '验收并关闭', exact: true }).click()
   const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     const box = await dialog.boundingBox()
@@ -385,3 +385,29 @@ test.describe('窄屏布局', () => {
     expect(consoleErrors).toEqual([])
   })
 })
+
+
+test('客户只能验收关闭已解决的问题，并可填写原因重新打开已关闭的问题', async ({ page }) => {
+  await loginViaUi(page)
+  await page.goto('/#/p/demo-project/reports/102')
+  await expect(page.locator('.detail-header__current-status')).toContainText('进行中')
+  await expect(page.getByRole('button', { name: '验收并关闭' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '重新打开' })).toHaveCount(0)
+
+  await page.goto('/#/p/demo-project/reports/103')
+  await expect(page.locator('.detail-header__current-status')).toContainText('已解决')
+  await page.getByRole('button', { name: '验收并关闭' }).click()
+  await page.getByLabel('验收人姓名').fill('验收操作员')
+  await page.getByRole('button', { name: '确认验收通过' }).click()
+  await expect(page.locator('.detail-header__current-status')).toContainText('已关闭')
+  await page.getByRole('button', { name: '重新打开' }).click()
+  await page.getByRole('button', { name: '确认重新打开' }).click()
+  await expect(page.getByRole('alert')).toContainText('请填写重新打开原因')
+  await page.getByLabel('重新打开原因').fill('重新连接后又出现了相同问题')
+  await page.getByRole('button', { name: '确认重新打开' }).click()
+  await expect(page.locator('.detail-header__current-status')).toContainText('重新打开')
+  await expect(page.getByText('重新连接后又出现了相同问题', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '验收并关闭' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.detail-header__current-status')).toContainText('重新打开')
+});

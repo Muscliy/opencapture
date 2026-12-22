@@ -514,6 +514,28 @@ export function createMockPortal(options: MockPortalOptions = {}): PortalApi {
       }
       return new Blob([buildMockScreenshotSvg(report, entry.project)], { type: 'image/svg+xml' })
     },
+    async reopenReport(projectCode, reportId, rawReason) {
+      await delay()
+      const entry = resolveSession(projectCode).entry
+      const report = entry.reports.find(candidate => candidate.id === reportId)
+      if (!report) throw new PortalApiError('not_found', 'Mock report not found', { status: 404 })
+      const reason = rawReason.trim()
+      if (!reason || reason.length > 1000) {
+        throw new PortalApiError('validation', 'Invalid reopen reason', { status: 422, code: 'invalid_reason' })
+      }
+      if (report.status !== 'pending_acceptance' && report.status !== 'closed') {
+        throw new PortalApiError('conflict', 'Report is not resolved or closed', { status: 409, code: 'reopen_not_available' })
+      }
+      const timestamp = now().toISOString()
+      const updated: PortalReportDetail = {
+        ...report, status: 'reopened', acceptance_status: 'not_ready',
+        accepted_at: null, accepted_by_name: null, resolution: null,
+        can_reopen: false, reopened_reason: reason, reopened_at: timestamp, updated_at: timestamp,
+      }
+      entry.reports = entry.reports.map(candidate => candidate.id === reportId ? updated : candidate)
+      persist()
+      return cloneReport(updated)
+    },
     async acceptReport(
       projectCode: string,
       reportId: number,

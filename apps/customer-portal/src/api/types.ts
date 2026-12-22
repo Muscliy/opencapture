@@ -2,7 +2,7 @@ export type PortalApiMode = 'mock' | 'remote'
 
 export type ReportType = 'bug' | 'request'
 
-export type ReportStatus = 'todo' | 'in_progress' | 'pending_acceptance' | 'closed'
+export type ReportStatus = 'todo' | 'reopened' | 'in_progress' | 'pending_acceptance' | 'closed'
 
 export type AcceptanceStatus = 'not_ready' | 'pending' | 'passed' | 'failed'
 
@@ -36,6 +36,9 @@ export interface PortalReportDetail extends PortalReportSummary {
   resolution: string | null
   accepted_by_name: string | null
   accepted_at: string | null
+  can_reopen?: boolean
+  reopened_reason?: string | null
+  reopened_at?: string | null
 }
 
 export interface PortalTutorialSummary {
@@ -86,7 +89,10 @@ export interface PortalApi {
   getTutorial?(projectCode: string, id: number): Promise<PortalTutorial>
   getTutorialMedia?(projectCode: string, tutorialId: number, stepId: number): Promise<Blob>
   getReportScreenshot(projectCode: string, reportId: number): Promise<Blob>
+  reopenReport?(projectCode: string, reportId: number, reason: string): Promise<PortalReportDetail>
   acceptReport(projectCode: string, reportId: number, acceptorName: string): Promise<PortalReportDetail>
 }
 
 export const ACCEPTOR_NAME_MAX_LENGTH = 120
+
+export const REOPEN_REASON_MAX_LENGTH = 1000

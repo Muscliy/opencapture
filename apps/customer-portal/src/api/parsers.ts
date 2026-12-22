@@ -17,7 +17,7 @@ export class ResponseFormatError extends Error {
 }
 
 const REPORT_TYPES: readonly ReportType[] = ['bug', 'request']
-const REPORT_STATUSES: readonly ReportStatus[] = ['todo', 'in_progress', 'pending_acceptance', 'closed']
+const REPORT_STATUSES: readonly ReportStatus[] = ['todo', 'reopened', 'in_progress', 'pending_acceptance', 'closed']
 const ACCEPTANCE_STATUSES: readonly AcceptanceStatus[] = ['not_ready', 'pending', 'passed', 'failed']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -151,6 +151,9 @@ export function parseReportDetail(value: unknown): PortalReportDetail {
   if (report.attachments !== undefined && (!Array.isArray(report.attachments) || report.attachments.length > 5)) throw new ResponseFormatError('附件列表格式无效')
   return {
     ...parseReportSummary(report),
+    ...(typeof report.can_reopen === 'boolean' ? { can_reopen: report.can_reopen } : {}),
+    ...(report.reopened_reason !== undefined ? { reopened_reason: expectNullableString(report, 'reopened_reason') } : {}),
+    ...(report.reopened_at !== undefined ? { reopened_at: expectNullableIsoDate(report, 'reopened_at') } : {}),
     ...(Array.isArray(report.attachments) ? { attachments: report.attachments.map(parseAttachment) } : {}),
     description: expectString(report, 'description'),
     resolution: expectNullableString(report, 'resolution'),

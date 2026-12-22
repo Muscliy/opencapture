@@ -6,6 +6,7 @@ export type PortalErrorContext =
   | 'detail'
   | 'screenshot'
   | 'acceptance'
+  | 'reopen'
   | 'logout'
 
 export const SESSION_EXPIRED_MESSAGE = '登录已失效，请重新输入访问密钥。'
@@ -41,6 +42,10 @@ const CONTEXT_MESSAGES: Partial<Record<PortalErrorContext, Partial<Record<Portal
     conflict: '该记录当前不处于待验收状态，请刷新查看最新状态。',
     not_found: '未找到该记录，请刷新后重试。',
     validation: '验收人姓名不符合要求，请检查后重试。',
+  },
+  reopen: {
+    conflict: '该记录当前无法重新打开，请查看最新状态或联系项目负责人。',
+    validation: '请填写有效的重新打开原因。',
   },
   logout: {
     network: '退出登录失败，请检查网络后重试。',

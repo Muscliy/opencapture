@@ -56,6 +56,7 @@ const {
 })
 
 const dialogOpen = ref(false)
+const dialogMode = ref<'close' | 'reopen'>('close')
 const accepting = ref(false)
 const acceptError = ref<string | null>(null)
 const feedback = ref<string | null>(null)
@@ -89,6 +90,11 @@ const steps = computed(() =>
 const showAcceptanceAction = computed(
   () => report.value?.status === 'pending_acceptance' && report.value.acceptance_status === 'pending',
 )
+
+const showReopenAction = computed(() => !!api.reopenReport && (
+  report.value?.can_reopen === true ||
+  (api.mode === 'mock' && (report.value?.status === 'closed' || report.value?.status === 'pending_acceptance'))
+))
 
 const showClosedResult = computed(() => report.value?.status === 'closed')
 
@@ -131,7 +137,8 @@ const closedHeading = computed(() => {
   return '记录已关闭'
 })
 
-function openDialog(): void {
+function openDialog(mode: 'close' | 'reopen'): void {
+  dialogMode.value = mode
   acceptError.value = null
   dialogOpen.value = true
 }
@@ -152,21 +159,24 @@ function handleRefresh(): void {
   void refresh()
 }
 
-async function confirmAccept(acceptorName: string): Promise<void> {
+async function submitAction(input: string): Promise<void> {
   const currentId = parsedId.value
   if (accepting.value || currentId === null || !report.value) return
+  const reopening = dialogMode.value === 'reopen'
+  const send = reopening ? api.reopenReport : api.acceptReport
+  if (!send) return
+  const context = reopening ? 'reopen' : 'acceptance'
   accepting.value = true
   acceptError.value = null
   feedback.value = null
   syncNotice.value = null
   try {
-    const updated = await api.acceptReport(projectCode, currentId, acceptorName)
+    const updated = await send(projectCode, currentId, input)
     if (parsedId.value !== currentId) return
     applyReport(updated)
     dialogOpen.value = false
-    feedback.value =
-      updated.status === 'closed'
-        ? '验收结果已提交，状态已更新'
+    feedback.value = reopening ? '记录已重新打开'
+      : updated.status === 'closed' ? '验收结果已提交，状态已更新'
         : `验收结果已提交，当前状态：${REPORT_STATUS_LABELS[updated.status]}`
   } catch (error) {
     if (isUnauthorizedError(error)) {
@@ -176,11 +186,11 @@ async function confirmAccept(acceptorName: string): Promise<void> {
     }
     if (isPortalApiError(error) && error.kind === 'conflict') {
       dialogOpen.value = false
-      syncNotice.value = describePortalError(error, 'acceptance')
+      syncNotice.value = describePortalError(error, context)
       await refresh()
       return
     }
-    acceptError.value = describePortalError(error, 'acceptance')
+    acceptError.value = describePortalError(error, context)
   } finally {
     accepting.value = false
   }
@@ -216,6 +226,8 @@ async function confirmAccept(acceptorName: string): Promise<void> {
           {{ backLabel }}
         </RouterLink>
         <div class="detail-topbar__actions">
+          <button v-if="showReopenAction" type="button" class="button button--secondary button--sm"
+                  :disabled="accepting || refreshing" @click="openDialog('reopen')">重新打开</button>
           <button
             type="button"
             class="button button--ghost button--sm"
@@ -296,7 +308,7 @@ async function confirmAccept(acceptorName: string): Promise<void> {
             <p>验收通过后将自动关闭记录，并保存验收人与验收时间。</p>
           </div>
         </div>
-        <button type="button" class="button button--primary" @click="openDialog">验收通过</button>
+        <button type="button" class="button button--primary" @click="openDialog('close')">验收并关闭</button>
       </section>
 
       <section
@@ -326,6 +338,11 @@ async function confirmAccept(acceptorName: string): Promise<void> {
           <section class="panel content-panel" aria-labelledby="description-title">
             <h2 id="description-title">{{ descriptionTitle }}</h2>
             <p class="preserve-lines">{{ report.description }}</p>
+          </section>
+          <section v-if="report.reopened_reason" class="panel content-panel" aria-labelledby="reopen-title">
+            <h2 id="reopen-title">重新打开原因</h2>
+            <p class="preserve-lines">{{ report.reopened_reason }}</p>
+            <p v-if="report.reopened_at">{{ formatDateTime(report.reopened_at) }}</p>
           </section>
           <section class="panel content-panel" aria-labelledby="resolution-title">
             <h2 id="resolution-title">处理结果</h2>
@@ -376,9 +393,10 @@ async function confirmAccept(acceptorName: string): Promise<void> {
       <AcceptanceDialog
         :open="dialogOpen"
         :loading="accepting"
+        :mode="dialogMode"
         :error="acceptError"
         @close="closeDialog"
-        @confirm="confirmAccept"
+        @confirm="submitAction"
         @clear-error="clearAcceptError"
       />
       </article>

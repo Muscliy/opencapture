@@ -79,6 +79,7 @@ const statusCounts = computed<Record<ReportStatusFilter, number>>(() => {
   const counts: Record<ReportStatusFilter, number> = {
     all: searchFilteredReports.value.length,
     todo: 0,
+    reopened: 0,
     in_progress: 0,
     pending_acceptance: 0,
     closed: 0,
@@ -383,7 +384,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
 
 .status-tabs :deep(.el-tabs__item) {
   height: 32px;
-  padding: 0 4px;
+  padding: 0 2px;
   color: var(--color-text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -406,7 +407,7 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
 .status-tab {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   white-space: nowrap;
 }
 
@@ -414,9 +415,9 @@ watch([() => props.liveReport, reports], syncLiveReport, { immediate: true })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
+  min-width: 14px;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 3px;
   border-radius: var(--radius-pill);
   background: var(--color-neutral-soft);
   color: var(--color-text-secondary);

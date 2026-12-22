@@ -253,6 +253,14 @@ export function createRemotePortal(options: RemotePortalOptions): PortalApi {
       ensureReportId(reportId)
       return requestScreenshot(`${projectPath(projectCode)}/reports/${reportId}/screenshot`)
     },
+    async reopenReport(projectCode, reportId, reason) {
+      ensureReportId(reportId)
+      const { payload, status } = await request(`${projectPath(projectCode)}/reports/${reportId}/reopen`, {
+        method: 'POST',
+        body: { reason },
+      })
+      return parseResponse(parseReportEnvelope, payload, status)
+    },
     async acceptReport(projectCode: string, reportId: number, acceptorName: string): Promise<PortalReportDetail> {
       ensureReportId(reportId)
       const { payload, status } = await request(`${projectPath(projectCode)}/reports/${reportId}/acceptance`, {

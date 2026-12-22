@@ -6,9 +6,10 @@ export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
 }
 
 export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
-  todo: '待处理',
-  in_progress: '处理中',
-  pending_acceptance: '待验收',
+  todo: '打开',
+  reopened: '重新打开',
+  in_progress: '进行中',
+  pending_acceptance: '已解决',
   closed: '已关闭',
 }
 
@@ -24,6 +25,7 @@ export type ReportStatusFilter = 'all' | ReportStatus
 const REPORT_STATUS_FILTER_VALUES: readonly ReportStatusFilter[] = [
   'all',
   'todo',
+  'reopened',
   'in_progress',
   'pending_acceptance',
   'closed',
@@ -39,6 +41,7 @@ export function parseReportStatusFilter(raw: unknown): ReportStatusFilter {
 export const REPORT_STATUS_TABS: ReadonlyArray<{ key: ReportStatusFilter; label: string }> = [
   { key: 'all', label: '全部' },
   { key: 'todo', label: REPORT_STATUS_LABELS.todo },
+  { key: 'reopened', label: REPORT_STATUS_LABELS.reopened },
   { key: 'in_progress', label: REPORT_STATUS_LABELS.in_progress },
   { key: 'pending_acceptance', label: REPORT_STATUS_LABELS.pending_acceptance },
   { key: 'closed', label: REPORT_STATUS_LABELS.closed },
@@ -48,6 +51,7 @@ export type StatusTone = 'neutral' | 'info' | 'warning' | 'success' | 'danger'
 
 export const REPORT_STATUS_TONES: Record<ReportStatus, StatusTone> = {
   todo: 'neutral',
+  reopened: 'warning',
   in_progress: 'info',
   pending_acceptance: 'warning',
   closed: 'success',
@@ -71,8 +75,10 @@ export interface ProgressStep {
 const PROGRESS_ORDER: readonly ReportStatus[] = ['todo', 'in_progress', 'pending_acceptance', 'closed']
 
 export function buildProgressSteps(status: ReportStatus, acceptanceStatus: AcceptanceStatus): ProgressStep[] {
-  const currentIndex = PROGRESS_ORDER.indexOf(status)
-  return PROGRESS_ORDER.map((key, index) => {
+  const order: readonly ReportStatus[] = status === 'reopened'
+    ? ['todo', 'reopened', 'in_progress', 'pending_acceptance', 'closed'] : PROGRESS_ORDER
+  const currentIndex = order.indexOf(status)
+  return order.map((key, index) => {
     let state: ProgressStepState
     if (index < currentIndex) {
       state = 'done'

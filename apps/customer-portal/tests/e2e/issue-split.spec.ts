@@ -37,15 +37,15 @@ test('问题页分栏：左栏紧凑选中高亮、详情切换复用左栏、�
 
   const pendingRow = page.locator('.issue-row', { hasText: '扫码上料后工单状态未刷新' })
   await expect(pendingRow).toContainText('#103')
-  await expect(pendingRow).toContainText('待验收')
+  await expect(pendingRow).toContainText('已解决')
   const rowBox = await pendingRow.boundingBox()
   expect(rowBox).not.toBeNull()
   expect(rowBox!.height).toBeLessThan(100)
 
   const sideBox = await page.locator('.issue-workspace__side').boundingBox()
   expect(sideBox).not.toBeNull()
-  for (const label of ['全部', '待处理', '处理中', '待验收', '已关闭']) {
-    const tab = page.locator('.status-tabs .el-tabs__item', { hasText: label })
+  for (const label of ['全部', '打开', '重新打开', '进行中', '已解决', '已关闭']) {
+    const tab = page.getByRole('tab', { name: new RegExp(`^${label}(?:\\s|$)`) })
     await expect(tab).toBeVisible()
     const tabBox = await tab.boundingBox()
     expect(tabBox).not.toBeNull()
@@ -91,7 +91,7 @@ test('问题页分栏：左栏紧凑选中高亮、详情切换复用左栏、�
   await expect(page.getByRole('heading', { name: '模具保养记录导出缺少操作员列' })).toBeVisible()
   await expect(page.locator('.issue-row--selected')).toContainText('#102')
 
-  await page.locator('.status-tabs .el-tabs__item', { hasText: '待验收' }).click()
+  await page.locator('.status-tabs .el-tabs__item', { hasText: '已解决' }).click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/reports\/102\?status=pending_acceptance$/)
   await expect(page.getByRole('heading', { name: '模具保养记录导出缺少操作员列' })).toBeVisible()
   await expect(page.locator('.issue-row')).toHaveCount(1)
@@ -103,7 +103,7 @@ test('问题页分栏：左栏紧凑选中高亮、详情切换复用左栏、�
   await expect(page.locator('.issue-row--selected')).toContainText('#103')
   await page.locator('.back-link').click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/issues\?status=pending_acceptance$/)
-  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('待验收')
+  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('已解决')
   await expect(page.locator('.issue-row')).toHaveCount(1)
   await expect(page.locator('.issue-placeholder')).toBeVisible()
   await expect(page.locator('.issue-row--selected')).toHaveCount(0)
@@ -124,7 +124,7 @@ test('问题详情直达与验收授权：登录后分栏复用右栏详情，�
   await expect(page.locator('.issue-workspace--detail')).toBeVisible()
   await expect(page.locator('.issue-row')).toHaveCount(4)
   await expect(page.locator('.issue-row--selected')).toContainText('#103')
-  await expect(page.locator('.detail-header__badges')).toContainText('待验收')
+  await expect(page.locator('.detail-header__badges')).toContainText('已解决')
   await expect(page.locator('.detail-header__badges')).toContainText('当前状态')
   await expect(page.locator('.detail-header__meta')).toContainText('陈工')
   await expect(page.locator('.detail-header__meta')).toContainText(/2026年12月17日 \d{2}:\d{2}/)
@@ -146,7 +146,7 @@ test('问题详情直达与验收授权：登录后分栏复用右栏详情，�
     .toBe(true)
   await page.screenshot({ path: 'test-results/desktop-issue-split-detail.png', fullPage: true })
 
-  await page.getByRole('button', { name: '验收通过', exact: true }).click()
+  await page.getByRole('button', { name: '验收并关闭', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await dialog.getByLabel('验收人姓名').fill('张三')
@@ -158,16 +158,16 @@ test('问题详情直达与验收授权：登录后分栏复用右栏详情，�
   await expect(page.locator('.acceptance-result')).toContainText(/\d{4}年\d{2}月\d{2}日 \d{2}:\d{2}/)
   await expect(page.locator('.info-panel')).toContainText('张三')
   await expect(page.locator('.info-row', { hasText: '验收时间' })).toContainText(/\d{4}年\d{2}月\d{2}日 \d{2}:\d{2}/)
-  await expect(page.getByRole('button', { name: '验收通过', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '验收并关闭', exact: true })).toHaveCount(0)
 
   const selected = page.locator('.issue-row--selected')
   await expect(selected).toContainText('#103')
   await expect(selected).toContainText('已关闭')
-  await expect(selected).not.toContainText('待验收')
+  await expect(selected).not.toContainText('已解决')
   const tabTexts = (await page.locator('.status-tabs .el-tabs__item').allInnerTexts()).map((text) =>
     text.replace(/\s+/g, ''),
   )
-  expect(tabTexts).toEqual(['全部4', '待处理1', '处理中1', '待验收0', '已关闭2'])
+  expect(tabTexts).toEqual(['全部4', '打开1', '重新打开0', '进行中1', '已解决0', '已关闭2'])
   const detailLayout = await page.evaluate(() => {
     const selectors = ['.detail-header', '.info-panel', '.acceptance-result', '.detail-view']
     return selectors.map((selector) => {
@@ -185,11 +185,11 @@ test('问题详情直达与验收授权：登录后分栏复用右栏详情，�
   await expectNoHorizontalOverflow(page)
   await page.screenshot({ path: 'test-results/desktop-issue-split-closed.png', fullPage: true })
 
-  await page.locator('.status-tabs .el-tabs__item', { hasText: '待验收' }).click()
+  await page.locator('.status-tabs .el-tabs__item', { hasText: '已解决' }).click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/reports\/103\?status=pending_acceptance$/)
   await expect(page.locator('.issue-row')).toHaveCount(0)
   await expect(page.locator('.issue-placeholder')).toHaveCount(0)
-  await expect(page.getByText('暂无待验收问题')).toBeVisible()
+  await expect(page.getByText('暂无已解决问题')).toBeVisible()
   await expect(page.getByRole('heading', { name: '扫码上料后工单状态未刷新' })).toBeVisible()
   await page.locator('.status-tabs .el-tabs__item', { hasText: '已关闭' }).click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/reports\/103\?status=closed$/)
@@ -223,7 +223,7 @@ test('问题左栏定位：按编号或标题检索并与状态筛选组合，UR
   await expect(page.locator('.page-heading__meta')).toHaveText('共 1 条')
   expect(
     (await page.locator('.status-tabs .el-tabs__item').allInnerTexts()).map((text) => text.replace(/\s+/g, '')),
-  ).toEqual(['全部1', '待处理0', '处理中0', '待验收1', '已关闭0'])
+  ).toEqual(['全部1', '打开0', '重新打开0', '进行中0', '已解决1', '已关闭0'])
 
   await locator.fill('模具')
   await expect
@@ -244,7 +244,7 @@ test('问题左栏定位：按编号或标题检索并与状态筛选组合，UR
   await expect(page.locator('.issue-row')).toHaveCount(4)
 
   await locator.fill('扫码')
-  await page.locator('.status-tabs .el-tabs__item', { hasText: '待验收' }).click()
+  await page.locator('.status-tabs .el-tabs__item', { hasText: '已解决' }).click()
   await expect(page.locator('.issue-row')).toHaveCount(1)
   const query = await page.evaluate(() => ({
     status: new URLSearchParams(location.hash.split('?')[1] ?? '').get('status'),
@@ -257,7 +257,7 @@ test('问题左栏定位：按编号或标题检索并与状态筛选组合，UR
   await expect(page.locator('.back-link')).toHaveAttribute('href', /status=pending_acceptance&q=%E6%89%AB%E7%A0%81/)
   await page.locator('.back-link').click()
   await expect(page).toHaveURL(/#\/p\/demo-project\/issues\?status=pending_acceptance&q=%E6%89%AB%E7%A0%81/)
-  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('待验收')
+  await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('已解决')
   await expect(page.locator('.issue-row')).toHaveCount(1)
   await expect(page.locator('.issue-row')).toContainText('#103')
   await expect(page.locator('.issue-row--selected')).toHaveCount(0)
@@ -291,7 +291,7 @@ test.describe('窄屏问题分栏', () => {
     await expect(page.locator('.issue-workspace--list')).toBeVisible()
     await expect(page.locator('.issue-list-pane')).toBeVisible()
     await expect(page.locator('.issue-placeholder')).toBeHidden()
-    await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('待验收')
+    await expect(page.locator('.status-tabs .el-tabs__item.is-active')).toContainText('已解决')
     await expect(page.locator('.issue-row')).toHaveCount(1)
     await expect(page.locator('.issue-row')).toContainText('扫码上料后工单状态未刷新')
     const locator = page.getByLabel('按编号或标题定位问题')
