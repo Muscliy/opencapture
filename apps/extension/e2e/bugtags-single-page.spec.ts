@@ -14,7 +14,7 @@ test('visible single-page description, required feedback, busy guard and idempot
   await expect(button).toBeEnabled();
   await expect(page.getByRole('textbox',{name:'描述',exact:true})).toBeVisible();
   await expect(page.locator('[name=description]')).toHaveAttribute('placeholder','请输入描述');
-  await expect(page.locator('#bugtags button')).toHaveCount(1);
+  await expect(page.locator('#bugtags button[type="submit"]')).toHaveCount(1);
   expect(await button.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(22, 117, 209)');
   expect(await button.evaluate(el=>getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
   const bounds=await button.boundingBox();const inputBounds=await page.locator('[name=description]').boundingBox();

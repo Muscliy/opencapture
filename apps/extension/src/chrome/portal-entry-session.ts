@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readProjectToken, type ProjectSettings } from './project-settings';
 import { serverOrigin } from '../editor/bugtags-api';
 
 /** Only an explicit popup click may use the existing session-only project key. */
-export async function restorePortalEntry(server: unknown, projectCode: string): Promise<void> {
+export async function restorePortalEntry(server: unknown, projectCode: string, profile?: ProjectSettings): Promise<void> {
   if (typeof server !== 'string') return;
   const origin = serverOrigin(server);
+  if (profile?.profileId && (profile.server !== origin || profile.projectCode !== projectCode)) return;
   if (!await chrome.permissions.contains({ origins: [`${origin}/*`] })) return;
-  const { bugtagsToken } = await chrome.storage.session.get('bugtagsToken');
+  const bugtagsToken = await readProjectToken(profile);
   // User-scoped API keys do not grant customer portal access.
   if (typeof bugtagsToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(bugtagsToken)) return;
   const url = `${origin}/customer_bugtags/portal/v1/projects/${encodeURIComponent(projectCode)}/session`;

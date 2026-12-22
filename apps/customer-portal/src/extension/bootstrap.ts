@@ -38,6 +38,8 @@ export async function bootstrapExtension(
   let currentController: PortalEntryAuthController | null = null
   let gate: ExtensionGateState | null = null
   let disposed = false
+  let revision = 0
+  let portalTarget: string | null = null
   let evaluating = false
   let rerun = false
   let pendingReason: PortalEntryCancelReason = 'unmounted'
@@ -85,9 +87,10 @@ export async function bootstrapExtension(
       return
     }
     evaluating = true
+    const currentRevision = revision
     try {
       const resolution = await resolveExtensionPortal()
-      if (disposed) return
+      if (disposed || currentRevision !== revision) return
       clear(reason)
       if (resolution.status === 'gate') {
         mountGate(resolution.gate)
@@ -107,10 +110,19 @@ export async function bootstrapExtension(
       const portal = createApp(App)
       portal.use(activeRouter)
       await activeRouter.isReady()
-      if (disposed) return
+      if (disposed || currentRevision !== revision) return
 
+      if (resolution.activeProject) {
+        const target = JSON.stringify([resolution.endpoint.apiBaseUrl, resolution.activeProject])
+        const routeProject = readRouteProject(activeRouter.currentRoute.value)
+        if (routeProject !== resolution.activeProject || (portalTarget !== null && target !== portalTarget)) {
+          await activeRouter.replace({ name: 'portal-home', params: { projectCode: resolution.activeProject } })
+        }
+        portalTarget = target
+      }
+      if (disposed || currentRevision !== revision) return
       const claim = await controller.claimEntry()
-      if (disposed) return
+      if (disposed || currentRevision !== revision) return
       if (claim) {
         const current = activeRouter.currentRoute.value
         const routeProject = readRouteProject(current)
@@ -156,7 +168,8 @@ export async function bootstrapExtension(
 
   const unsubscribe = subscribeExtensionEnvironment({
     onSettingsChanged: () => {
-      currentController?.cancel('config_changed')
+      revision += 1
+      if (application || currentController) clear('config_changed')
       scheduleEvaluate('config_changed')
     },
     onPermissionsChanged: () => {

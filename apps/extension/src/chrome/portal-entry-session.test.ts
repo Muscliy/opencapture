@@ -62,3 +62,14 @@ it('reports rejected project credentials without exposing them', async () => {
     .mockResolvedValueOnce(new Response('{"error":"invalid_project_key"}', { status: 401 }));
   await expect(restorePortalEntry('http://127.0.0.1:18923', 'synthetic')).rejects.toThrow('项目授权已失效');
 });
+
+
+it('rejects a saved profile key when the portal is targeting a different project', async () => {
+  const { get, request } = setup();
+  await restorePortalEntry('https://example.test', 'other', {
+    server: 'https://example.test', projectCode: 'synthetic', reporterName: '测试',
+    profileId: 'original', identity: 'tester',
+  });
+  expect(get).not.toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+});

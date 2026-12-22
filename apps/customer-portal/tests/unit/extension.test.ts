@@ -73,6 +73,7 @@ describe('扩展运行时配置与权限适配', () => {
     expect(get).toHaveBeenCalledWith('bugtagsSettings')
     expect(result).toEqual({
       status: 'ready',
+      activeProject: null,
       endpoint: { apiBaseUrl: 'https://server.example.test', hostPattern: 'https://server.example.test/*' },
       config: { mode: 'remote', apiBaseUrl: 'https://server.example.test', requestTimeoutMs: 15_000 },
     })

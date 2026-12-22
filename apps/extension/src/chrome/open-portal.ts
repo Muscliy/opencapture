@@ -7,7 +7,7 @@ export async function openPortal(showError: (message: string) => void): Promise<
     const code = typeof bugtagsSettings?.projectCode === 'string' ? bugtagsSettings.projectCode.trim() : '';
     const route = /^[a-zA-Z0-9_-]{1,128}$/.test(code) ? `#/p/${encodeURIComponent(code)}` : '';
     if (route) {
-      try { await restorePortalEntry(bugtagsSettings?.server, code); }
+      try { await restorePortalEntry(bugtagsSettings?.server, code, bugtagsSettings); }
       catch (error) {
         showError(error instanceof Error && error.message.startsWith('服务器未允许') ? error.message
           : error instanceof Error && error.message.startsWith('项目授权') ? error.message

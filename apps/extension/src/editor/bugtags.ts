@@ -1,9 +1,10 @@
+import { projectTarget, projectTokenKey, readProjectToken, type ProjectSettings } from '../chrome/project-settings';
 import { openSettings } from '../chrome/open-settings';
 import { installAssignees } from './assignees';
 import { installPriority } from './priority';
 import { installVoice } from './voice-controls';
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type ReportSettings, type AttachmentLimits } from './bugtags-api';
+import { ReportHttpError, serverOrigin, submitReport, type ScreenshotRetry, type AttachmentLimits } from './bugtags-api';
 interface ReportMedia {
   files(): readonly File[];
   ready(): boolean;
@@ -26,12 +27,13 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
   const voice = installVoice(form);
   let initialized = false;
   let settingsVersion = 0;
-  let settings: ReportSettings | undefined, token = '', reportType = 'bug', busy = false;
+  let settings: ProjectSettings | undefined, originalProject: ProjectSettings | undefined;
+  let projectChanged = false, token = '', reportType = 'bug', busy = false;
   let fileLimits: AttachmentLimits | undefined;
   const selectedFiles = () => [...(media?.files() ?? []), ...voice.files(), ...Array.from(fileInput.files ?? [])];
   const refreshFiles = () => {
     fileInput.disabled = busy || !fileLimits || (!!media && !media.ready());
-    button.disabled = !initialized || busy || !voice.ready() || (!!media && !media.ready());
+    button.disabled = !initialized || projectChanged || busy || !voice.ready() || (!!media && !media.ready());
     const files = selectedFiles();
     voice.setCapacity(files.length < (fileLimits?.max_files ?? 0));
     attachmentStatus.textContent = files.length ? `${files.length} 个文件 · ${Math.round(files.reduce((total, file) => total + file.size, 0) / 1024)} KB` : fileLimits ? `最多 ${fileLimits.max_files} 个，每个 ${Math.floor(fileLimits.max_bytes / 1024 / 1024)} MB` : '服务暂未确认附件支持';
@@ -49,10 +51,22 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     voice.reset();
     priority.reset();
     assignees.reset();
-    const [local, session] = await Promise.all([chrome.storage.local.get('bugtagsSettings'), chrome.storage.session.get('bugtagsToken')]);
+    const { bugtagsSettings } = await chrome.storage.local.get('bugtagsSettings');
+    const current = bugtagsSettings as ProjectSettings | undefined;
+    const currentToken = await readProjectToken(current);
     if (version !== settingsVersion) return;
-    settings = local.bugtagsSettings;
-    token = session.bugtagsToken || '';
+    if (originalProject && (originalProject.profileId || current?.profileId) &&
+      (!current || projectTarget(originalProject) !== projectTarget(current))) {
+      projectChanged = true;
+    }
+    originalProject ??= current;
+    if (projectChanged) {
+      status.textContent = '项目已切换，请从插件重新打开上报';
+      refreshFiles();
+      return;
+    }
+    settings = current;
+    token = currentToken;
     assignees.reset(settings, token);
     assignees.load();
   };
@@ -63,12 +77,14 @@ export function installBugtags(capture: () => Promise<{ png: Uint8Array; width: 
     refreshFiles();
   }).catch(() => { status.textContent = '读取设置失败，请重新打开编辑器'; });
   chrome.storage.onChanged.addListener((changes) => {
-    if (changes.bugtagsSettings || changes.bugtagsToken) void loadSettings().catch(() => { status.textContent = '读取设置失败，请重新打开编辑器'; });
+    const profileId = (settings ?? originalProject)?.profileId;
+    if (changes.bugtagsSettings || (!profileId && changes.bugtagsToken) ||
+      (profileId && changes[projectTokenKey(profileId)])) void loadSettings().catch(() => { status.textContent = '读取设置失败，请重新打开编辑器'; });
   });
   settingsLink.addEventListener('click', event => { event.preventDefault(); void openSettings(message => { status.textContent = message; }); });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || projectChanged) return;
     if (!voice.ready()) { status.textContent = '请先停止录音'; return; }
     if (media && !media.ready()) { status.textContent = '请先完成录屏'; return; }
     const text = description.value.trim();

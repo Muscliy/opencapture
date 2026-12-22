@@ -21,6 +21,7 @@ export type ExtensionResolution =
       status: 'ready'
       config: PortalRuntimeConfig
       endpoint: ExtensionServerEndpoint
+      activeProject: string | null
     }
   | {
       status: 'gate'
@@ -120,9 +121,12 @@ export async function resolveExtensionPortal(
   } catch {
     return { status: 'gate', gate: { reason: 'error', errorMessage: '无法读取扩展设置，请重新加载扩展后重试。' } }
   }
-  const settings = stored[EXTENSION_SETTINGS_KEY]
-  const serverValue =
-    typeof settings === 'object' && settings !== null ? (settings as Record<string, unknown>).server : undefined
+  const raw = stored[EXTENSION_SETTINGS_KEY]
+  const settings = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : undefined
+  const serverValue = settings?.server
+  const projectCode = settings?.projectCode
+  const activeProject = typeof settings?.profileId === 'string' &&
+    typeof projectCode === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(projectCode) ? projectCode : null
   if (serverValue === undefined || serverValue === null || (typeof serverValue === 'string' && !serverValue.trim())) {
     return { status: 'gate', gate: { reason: 'missing' } }
   }
@@ -152,6 +156,7 @@ export async function resolveExtensionPortal(
   return {
     status: 'ready',
     endpoint,
+    activeProject,
     config: {
       mode: 'remote',
       apiBaseUrl: endpoint.apiBaseUrl,

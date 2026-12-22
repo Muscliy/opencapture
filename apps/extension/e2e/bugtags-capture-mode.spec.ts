@@ -9,7 +9,11 @@ test('legacy installations default to visible, persist all three modes and prese
     await page.locator('[name=captureMode]').selectOption(mode);await page.getByRole('button',{name:'保存',exact:true}).click();await expect(page.locator('output')).toHaveText('设置已保存');
     await page.reload();
     await expect(page.locator('[name=captureMode]')).toHaveValue(mode);await expect(page.locator('[name=projectCode]')).toHaveValue('old-project');await expect(page.locator('[name=reporterName]')).toHaveValue('原操作员');await expect(page.locator('[name=token]')).toHaveValue('');
-    expect(await page.evaluate(async()=>(await chrome.storage.session.get('bugtagsToken')).bugtagsToken)).toBe('synthetic-session-key');
+    expect(await page.evaluate(async () => {
+      const { bugtagsSettings } = await chrome.storage.local.get('bugtagsSettings');
+      const key = `bugtagsProjectToken:${bugtagsSettings.profileId}`;
+      return (await chrome.storage.session.get(key))[key]?.token;
+    })).toBe('synthetic-session-key');
     await popup.evaluate(()=>{chrome.runtime.sendMessage=async message=>{(window as unknown as {last:unknown}).last=message;return {ok:false}};});
     for(const type of ['bug','request']){await popup.locator(`[data-type=${type}]`).click();await expect.poll(()=>popup.evaluate(async()=>(await chrome.storage.session.get('bugtagsReportType')).bugtagsReportType)).toBe(type);expect(await popup.evaluate(()=>(window as unknown as {last:unknown}).last)).toEqual({action,detached:true});}
   }
