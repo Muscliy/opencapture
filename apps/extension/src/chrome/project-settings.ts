@@ -3,11 +3,20 @@ import type { ReportSettings } from '../editor/bugtags-api';
 
 export interface ProjectSettings extends ReportSettings {
   profileId?: string;
+  projectName?: string;
   identity?: 'customer' | 'tester';
   portalUrl?: string;
 }
 
 export type ProjectProfile = ProjectSettings & Required<Pick<ProjectSettings, 'profileId' | 'identity'>>;
+
+export function projectDisplayName(settings: ProjectSettings): string {
+  return (typeof settings.projectName === 'string' && settings.projectName.trim()) || settings.projectCode;
+}
+
+export function identityLabel(identity: ProjectSettings['identity']): string {
+  return identity === 'tester' ? '测试人员' : '客户';
+}
 
 export function projectTarget(settings: Pick<ProjectSettings, 'server' | 'projectCode'>): string {
   return JSON.stringify([settings.server, settings.projectCode]);

@@ -44,20 +44,22 @@ test('switches the saved identity, credentials and an already-open portal togeth
   }
   await serviceWorker.evaluate(async ({ server, token }) => {
     await chrome.storage.local.set({
-      bugtagsSettings: { server, projectCode: 'customer', reporterName: '客户操作员' },
+      bugtagsSettings: { server, projectCode: 'customer', projectName: '雅博客户反馈', reporterName: '客户操作员' },
     });
     await chrome.storage.session.set({ bugtagsToken: token });
   }, { server: customerServer, token: customerToken });
 
   const options = await context.newPage();
   await options.goto(`${base}/options.html`);
-  await expect(options.locator('[name=projectCode]')).toHaveValue('customer');
+  await expect(options.getByLabel('项目名称')).toHaveValue('雅博客户反馈');
+  await expect(options.getByLabel('项目代号')).toHaveValue('customer');
+  await expect(options.getByRole('button', { name: /雅博客户反馈.*使用中/ })).toBeVisible();
   await options.getByRole('button', { name: '保存', exact: true }).click();
   await expect(options.locator('output')).toHaveText('设置已保存');
 
   const popup = await context.newPage();
   await popup.goto(`${base}/popup.html`);
-  await expect(popup.locator('#activeProject')).toHaveText('customer · 客户');
+  await expect(popup.locator('#activeProject')).toHaveText('雅博客户反馈 · 客户');
   const [portal] = await Promise.all([
     context.waitForEvent('page'), popup.getByRole('button', { name: '进入门户' }).click(),
   ]);
@@ -69,6 +71,10 @@ test('switches the saved identity, credentials and an already-open portal togeth
   await oldEditor.locator('[name=description]').fill('原项目草稿');
 
   await options.getByRole('button', { name: '添加项目' }).click();
+  await expect(options.getByRole('heading', { name: '添加项目' })).toBeVisible();
+  await expect(options.getByLabel('项目名称')).toBeFocused();
+  await expect(options.getByRole('button', { name: /雅博客户反馈.*使用中/ })).toBeVisible();
+  await options.getByLabel('项目名称').fill('雅博验收测试');
   await options.locator('[name=server]').fill(testerServer);
   await options.locator('[name=projectCode]').fill('testing');
   await options.locator('[name=reporterName]').fill('测试操作员');
@@ -76,7 +82,7 @@ test('switches the saved identity, credentials and an already-open portal togeth
   await options.getByRole('button', { name: '保存', exact: true }).click();
   await expect(portal).toHaveURL(`${base}/portal/index.html#/p/testing`);
   await expect(portal.getByRole('heading', { name: '输入项目访问密钥' })).toBeVisible();
-  await expect(popup.locator('#activeProject')).toHaveText('testing · 测试人员');
+  await expect(popup.locator('#activeProject')).toHaveText('雅博验收测试 · 测试人员');
   await expect(oldEditor.locator('#submitReport')).toBeDisabled();
   await expect(oldEditor.locator('#bugtagsStatus')).toContainText('项目已切换');
   await expect(oldEditor.locator('[name=description]')).toHaveValue('原项目草稿');
@@ -87,16 +93,33 @@ test('switches the saved identity, credentials and an already-open portal togeth
   await expect(options.locator('output')).toHaveText('设置已保存');
   await expect(portal.getByRole('heading', { name: '项目门户' })).toBeVisible();
 
-  const projectPicker = options.getByRole('combobox', { name: '项目配置' });
-  await projectPicker.selectOption({ label: 'customer · 客户' });
+  const projectList = options.getByRole('list', { name: '已保存的项目' });
+  const customer = projectList.getByRole('button', { name: /雅博客户反馈/ });
+  const tester = projectList.getByRole('button', { name: /雅博验收测试/ });
+  await expect(projectList.getByRole('button')).toHaveCount(2);
+  await expect(customer).toBeVisible();
+  await expect(tester).toBeVisible();
+  await expect(tester).toHaveAttribute('aria-pressed', 'true');
+  await customer.click();
   await expect(portal).toHaveURL(`${base}/portal/index.html#/p/customer`);
   await expect(portal.getByRole('heading', { name: '项目门户' })).toBeVisible();
   await expect(options.locator('[name=reporterName]')).toHaveValue('客户操作员');
   await expect(options.locator('[name=token]')).toHaveValue('');
-  await projectPicker.selectOption({ label: 'testing · 测试人员' });
+  await expect(customer).toHaveAttribute('aria-pressed', 'true');
+  await tester.click();
   await expect(portal).toHaveURL(`${base}/portal/index.html#/p/testing`);
   await expect(portal.getByRole('heading', { name: '项目门户' })).toBeVisible();
   await expect(options.locator('[name=reporterName]')).toHaveValue('测试操作员');
+  await expect(options.getByLabel('项目名称')).toHaveValue('雅博验收测试');
+  await options.getByLabel('项目名称').fill('研发验收');
+  await options.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(popup.locator('#activeProject')).toHaveText('研发验收 · 测试人员');
+  await expect(portal).toHaveURL(`${base}/portal/index.html#/p/testing`);
+  await expect(projectList.getByRole('button', { name: /研发验收.*使用中/ })).toBeVisible();
+  await options.setViewportSize({ width: 390, height: 844 });
+  await expect(projectList.getByRole('button')).toHaveCount(2);
+  await expect(options.getByLabel('项目名称')).toBeVisible();
+  expect(await options.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect(authorizations).toEqual([
     [customerServer, 'customer', customerToken],
     [testerServer, 'testing', testerToken],
@@ -110,7 +133,9 @@ test('switches the saved identity, credentials and an already-open portal togeth
   });
   await context.route(`${reportBase}/reports`, async route => {
     expect(route.request().headers().authorization).toBe(`Bearer ${testerToken}`);
-    expect(route.request().postDataJSON()).toMatchObject({ reporter_name: '测试操作员', description: '测试项目上报' });
+    const report = route.request().postDataJSON();
+    expect(report).toMatchObject({ reporter_name: '测试操作员', description: '测试项目上报' });
+    expect(report).not.toHaveProperty('project_name');
     reportsSubmitted++;
     await route.fulfill({ status: 201, json: { id: 81 } });
   });

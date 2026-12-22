@@ -1,1 +1,82 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><title>泰源合 Clipper · 设置</title><style>body{max-width:600px;margin:32px auto;padding:24px;font:15px system-ui;color:#182033;background:#fafbfc}h1{font-size:22px}form,label{display:grid;gap:10px}input,select{padding:10px;width:100%;box-sizing:border-box;border:1px solid #cdd5df;border-radius:6px}button{padding:10px 18px;border:0;border-radius:6px;background:#1675d1;color:#fff;cursor:pointer;font:inherit}button:focus-visible,summary:focus-visible{outline:3px solid #153e75;outline-offset:3px}summary{cursor:pointer}.project-picker{display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px;margin-bottom:18px}output{display:block;margin-top:16px}footer{font-size:12px;color:#68788d;margin-top:24px}</style></head><body><h1>设置</h1><div class="project-picker"><label>项目配置<select id="projectProfile"></select></label><button id="addProject" type="button">添加项目</button></div><form><label>截图方式<select name="captureMode"><option value="full">整页</option><option value="visible" selected>可见区域</option><option value="selected">自选区域（拖选）</option></select></label><label>服务器<input name="server" type="url" required></label><label>项目<input name="projectCode" placeholder="管理员提供的项目代号" aria-label="项目代号" required></label><label>身份<select name="identity"><option value="customer">客户</option><option value="tester">测试人员</option></select></label><label>操作员<input name="reporterName" required></label><label>门户链接<input name="portalUrl" type="text" inputmode="url" placeholder="可选"></label><details id="authorization"><summary>更换授权</summary><label>项目密钥<input name="token" type="password" autocomplete="off"></label><small>填写 OS 系统为该项目生成的同一把密钥</small></details><button>保存</button></form><output role="status"></output><footer>基于 OpenCapture · AGPL-3.0-or-later</footer><script type="module" src="./options.ts"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>泰源合 Clipper · 设置</title>
+  <style>
+    :root { font: 15px/1.5 system-ui, sans-serif; color: #182033; background: #f6f8fa; }
+    * { box-sizing: border-box; }
+    body { max-width: 1000px; margin: 0 auto; padding: 38px 24px; }
+    h1 { margin: 0 0 22px; font-size: 26px; }
+    h2 { margin: 0; font-size: 17px; }
+    main { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+    .panel { min-width: 0; padding: 20px; border: 1px solid #dbe2ea; border-radius: 12px; background: #fff; }
+    .heading, .actions, .project-title { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+    ul { display: grid; gap: 8px; padding: 0; margin: 14px 0 0; list-style: none; }
+    ul:empty { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .65; }
+    .button { padding: 7px 13px; border: 1px solid #bfd7ef; border-radius: 7px; background: #edf6ff; color: #0e579b; white-space: nowrap; }
+    .project { width: 100%; padding: 10px 12px; text-align: left; border: 1px solid #dbe2ea; border-radius: 8px; background: #fff; color: inherit; }
+    .project:hover, .project[aria-pressed="true"] { border-color: #1675d1; background: #edf6ff; }
+    .project-name, .project-meta { overflow-wrap: anywhere; }
+    .project-name { font-weight: 650; }
+    .project-meta { display: block; color: #495d74; font-size: 13px; }
+    .current { flex-shrink: 0; color: #0e579b; font-size: 12px; }
+    form { display: grid; gap: 16px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+    .wide { grid-column: 1 / -1; }
+    label { display: grid; align-content: start; gap: 5px; }
+    input, select { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #c7d2df; border-radius: 7px; background: #fff; color: inherit; }
+    details { border-top: 1px solid #e2e8ef; padding-top: 12px; }
+    summary { cursor: pointer; color: #354861; }
+    details[open] summary { margin-bottom: 9px; }
+    .actions { min-height: 38px; align-items: baseline; }
+    output { color: #354861; font-size: 13px; }
+    .primary { margin-left: auto; padding: 8px 20px; border: 1px solid #1265b5; border-radius: 7px; background: #1675d1; color: #fff; }
+    :focus-visible { outline: 2px solid #155d9f; outline-offset: 3px; }
+    footer { margin-top: 22px; color: #52667e; font-size: 12px; }
+    @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 450px) { body { padding: 20px 14px; } .panel { padding: 15px; } .fields { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Clipper 设置</h1>
+  <main>
+    <section class="panel" aria-labelledby="projects-title">
+      <div class="heading">
+        <h2 id="projects-title">项目切换</h2>
+        <button class="button" id="addProject" type="button">添加项目</button>
+      </div>
+      <ul id="projectList" aria-label="已保存的项目"></ul>
+    </section>
+    <form class="panel" aria-labelledby="projectFormTitle">
+      <h2 id="projectFormTitle">项目设置</h2>
+      <div class="fields">
+        <label class="wide">项目名称<input name="projectName" placeholder="例如：雅博客户反馈" maxlength="120"></label>
+        <label>身份<select name="identity"><option value="customer">客户</option><option value="tester">测试人员</option></select></label>
+        <label>操作员<input name="reporterName" required></label>
+        <label class="wide">服务器地址<input name="server" type="url" required></label>
+        <label>项目代号<input name="projectCode" placeholder="管理员提供的项目代号" required></label>
+        <label>截图方式<select name="captureMode"><option value="full">整页</option><option value="visible" selected>可见区域</option><option value="selected">自选区域（拖选）</option></select></label>
+      </div>
+      <details id="authorization">
+        <summary>项目授权</summary>
+        <label>项目密钥<input name="token" type="password" autocomplete="off" placeholder="管理员提供的项目密钥"></label>
+      </details>
+      <details>
+        <summary>其他设置</summary>
+        <label>门户链接<input name="portalUrl" type="text" inputmode="url" placeholder="可选"></label>
+      </details>
+      <div class="actions">
+        <output role="status"></output>
+        <button class="primary">保存</button>
+      </div>
+    </form>
+  </main>
+  <footer>基于 OpenCapture · AGPL-3.0-or-later</footer>
+  <script type="module" src="./options.ts"></script>
+</body>
+</html>

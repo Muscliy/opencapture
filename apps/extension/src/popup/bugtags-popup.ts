@@ -1,4 +1,4 @@
-import { readProjectToken } from '../chrome/project-settings';
+import { identityLabel, projectDisplayName, readProjectToken } from '../chrome/project-settings';
 import { openPortal } from '../chrome/open-portal';
 import { openSettings } from '../chrome/open-settings';
 import { captureAction } from './capture-mode';
@@ -13,7 +13,7 @@ async function showProject() {
   const { bugtagsSettings } = await chrome.storage.local.get('bugtagsSettings');
   activeProject.hidden = !bugtagsSettings?.projectCode;
   activeProject.textContent = bugtagsSettings?.projectCode
-    ? `${bugtagsSettings.projectCode}${bugtagsSettings.identity ? ` · ${bugtagsSettings.identity === 'tester' ? '测试人员' : '客户'}` : ''}` : '';
+    ? `${projectDisplayName(bugtagsSettings)}${bugtagsSettings.identity ? ` · ${identityLabel(bugtagsSettings.identity)}` : ''}` : '';
 }
 void showProject().catch(() => {});
 chrome.storage.onChanged.addListener((changes, area) => {

@@ -2,28 +2,60 @@
 import { portalUrl } from '../chrome/portal-url';
 import { restorePortalEntry } from '../chrome/portal-entry-session';
 import {
-  projectTarget, readProjectToken, writeProjectToken, type ProjectProfile, type ProjectSettings,
+  identityLabel, projectDisplayName, projectTarget, readProjectToken, writeProjectToken,
+  type ProjectProfile, type ProjectSettings,
 } from '../chrome/project-settings';
 import { captureMode } from '../popup/capture-mode';
 import { serverOrigin } from '../editor/bugtags-api';
 
 const form = document.querySelector('form')!;
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-const chooser = document.querySelector<HTMLSelectElement>('#projectProfile')!;
+const list = document.querySelector<HTMLUListElement>('#projectList')!;
+const title = document.querySelector<HTMLHeadingElement>('#projectFormTitle')!;
 const addProject = document.querySelector<HTMLButtonElement>('#addProject')!;
 const authorization = document.querySelector<HTMLDetailsElement>('#authorization')!;
 const status = document.querySelector('output')!;
-const profileFields = ['server', 'projectCode', 'reporterName', 'portalUrl'] as const;
+const profileFields = ['projectName', 'server', 'projectCode', 'reporterName', 'portalUrl'] as const;
 const legacyId = 'legacy';
 let editing: string | undefined;
 
-function render(profiles: ProjectProfile[], settings?: ProjectSettings) {
-  chooser.replaceChildren(...profiles.map(profile => new Option(
-    `${profile.projectCode} · ${profile.identity === 'tester' ? '测试人员' : '客户'}`, profile.profileId,
-  )));
-  if (settings && !settings.profileId) chooser.add(new Option(settings.projectCode || '原有项目', legacyId));
-  if (!settings || !editing) chooser.add(new Option('新项目', ''));
-  chooser.value = editing ?? '';
+function render(profiles: ProjectProfile[], active?: ProjectSettings) {
+  const activeId = active ? active.profileId ?? legacyId : undefined;
+  const entries: ProjectSettings[] = active && !active.profileId ? [active, ...profiles] : profiles;
+  const fragment = document.createDocumentFragment();
+  for (const profile of entries) {
+    const id = profile.profileId ?? legacyId;
+    const name = projectDisplayName(profile);
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'project';
+    button.dataset.profile = id;
+    button.setAttribute('aria-pressed', String(editing === id));
+    const heading = document.createElement('span');
+    heading.className = 'project-title';
+    const label = document.createElement('span');
+    label.className = 'project-name';
+    label.textContent = name || '原有项目';
+    heading.append(label);
+    if (id === activeId) {
+      const current = document.createElement('span');
+      current.className = 'current';
+      current.textContent = '使用中';
+      heading.append(current);
+    }
+    const meta = document.createElement('span');
+    meta.className = 'project-meta';
+    meta.textContent = [name !== profile.projectCode ? profile.projectCode : '', identityLabel(profile.identity)]
+      .filter(Boolean).join(' · ');
+    button.append(heading, meta);
+    item.append(button);
+    fragment.append(item);
+  }
+  list.replaceChildren(fragment);
+
+  const settings = editing ? active : undefined;
+  title.textContent = settings ? '项目设置' : '添加项目';
   for (const key of profileFields) field(key).value = settings?.[key] || '';
   field('identity').value = settings?.identity || 'customer';
   field('token').value = '';
@@ -41,7 +73,8 @@ async function load() {
 }
 
 async function update(work: () => Promise<void>) {
-  const controls = [chooser, addProject, ...Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input, select, button'))];
+  const controls = [addProject, ...list.querySelectorAll('button'),
+    ...form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input, select, button')];
   for (const control of controls) control.disabled = true;
   try {
     await navigator.locks.request('bugtags-project-settings', work);
@@ -98,23 +131,23 @@ addProject.addEventListener('click', () => {
   void update(async () => {
     const { profiles, settings } = await load();
     editing = undefined;
-    render(profiles, settings?.profileId ? undefined : settings);
-    for (const key of profileFields) field(key).value = '';
-    field('identity').value = 'customer';
+    render(profiles, settings);
     authorization.open = true;
     status.textContent = '';
-  }).then(() => field('server').focus());
+  }).then(() => field('projectName').focus());
 });
 
-chooser.addEventListener('change', () => {
-  const selected = chooser.value;
-  if (!selected) return;
+list.addEventListener('click', event => {
+  const selected = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-profile]')?.dataset.profile;
+  if (!selected || selected === editing) return;
   void update(async () => {
     const { profiles, settings, mode } = await load();
     if (selected === legacyId && settings && !settings.profileId) {
       editing = legacyId;
       render(profiles, settings);
       authorization.open = !await readProjectToken(settings);
+      status.textContent = '';
+      list.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
       return;
     }
     const profile = profiles.find(item => item.profileId === selected);
@@ -122,6 +155,7 @@ chooser.addEventListener('change', () => {
     field('captureMode').value = mode;
     const portalFailed = await activate(profiles, profile, true);
     status.textContent = portalFailed ? '已切换项目，门户需重新登录' : '已切换项目';
+    list.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   });
 });
 
@@ -130,9 +164,11 @@ form.addEventListener('submit', event => {
   const portal = portalUrl(field('portalUrl').value);
   if (portal === null) {
     status.textContent = '门户链接须为有效的绝对 HTTP(S) 地址，或留空';
+    (field('portalUrl').closest('details') as HTMLDetailsElement).open = true;
     field('portalUrl').focus();
     return;
   }
+  const projectName = field('projectName').value.trim();
   const server = field('server').value.trim();
   const projectCode = field('projectCode').value.trim();
   const reporterName = field('reporterName').value.trim();
@@ -146,12 +182,12 @@ form.addEventListener('submit', event => {
     const previous = editing === legacyId ? legacy : profiles.find(item => item.profileId === editing);
     const profile: ProjectProfile = {
       profileId: previous?.profileId ?? crypto.randomUUID(),
-      server: serverOrigin(server), projectCode, reporterName, identity, portalUrl: portal,
+      server: serverOrigin(server), projectCode, projectName, reporterName, identity, portalUrl: portal,
     };
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(projectCode)) throw new Error('请填写有效的项目代号');
     if (!reporterName) throw new Error('请填写操作员');
     if (available.some(item => item.profileId !== profile.profileId && projectTarget(item) === projectTarget(profile))) {
-      throw new Error('该服务器的项目已保存，请在项目配置中选择');
+      throw new Error('该服务器的项目已保存，请在项目列表中切换到该项目');
     }
     if (legacy && (legacy.profileId !== profile.profileId || projectTarget(legacy) === projectTarget(profile))) {
       const legacyToken = await readProjectToken(settings);
