@@ -27,6 +27,7 @@ const NAV_ITEMS: ReadonlyArray<{ name: string; label: string; icon: PortalIconNa
   { name: 'portal-home', label: '首页', icon: 'home' },
   { name: 'portal-issues', label: '问题', icon: 'bug' },
   { name: 'portal-requests', label: '需求', icon: 'request' },
+  { name: 'portal-tutorials', label: '使用教程', icon: 'book' },
   { name: 'portal-flow', label: '流程说明', icon: 'flow' },
 ]
 

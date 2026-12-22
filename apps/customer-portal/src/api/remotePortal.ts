@@ -1,9 +1,12 @@
+import { TUTORIAL_MEDIA_TYPES } from './types'
 import { PortalApiError } from './errors'
 import {
   ResponseFormatError,
   parseReportEnvelope,
   parseReportListEnvelope,
   parseSessionEnvelope,
+  parseTutorialEnvelope,
+  parseTutorialPage,
 } from './parsers'
 import type {
   PortalApi,
@@ -209,6 +212,32 @@ export function createRemotePortal(options: RemotePortalOptions): PortalApi {
       const { payload, status } = await request(`${projectPath(projectCode)}/reports/${reportId}`)
       return parseResponse(parseReportEnvelope, payload, status)
     },
+    async listTutorials(projectCode, query, page) {
+      const params = new URLSearchParams({ q: query, page: String(page) })
+      const { payload, status } = await request(`${projectPath(projectCode)}/tutorials?${params}`)
+      return parseResponse(parseTutorialPage, payload, status)
+    },
+
+    async getTutorial(projectCode, id) {
+      ensureReportId(id)
+      const { payload, status } = await request(`${projectPath(projectCode)}/tutorials/${id}`)
+      return parseResponse(parseTutorialEnvelope, payload, status)
+    },
+
+    async getTutorialMedia(projectCode, tutorialId, stepId) {
+      ensureReportId(tutorialId)
+      ensureReportId(stepId)
+      return executeRequest(`${projectPath(projectCode)}/tutorials/${tutorialId}/steps/${stepId}/media`,
+        { accept: TUTORIAL_MEDIA_TYPES.join(', ') }, async (response, status) => {
+          if (!response.ok) throw mapHttpError(status, extractErrorCode(parseJsonText(await response.text())))
+          const content = await response.blob()
+          if (!TUTORIAL_MEDIA_TYPES.some(type => type === content.type) || content.size > 25 * 1024 * 1024) {
+            throw new PortalApiError('unexpected', 'Unsupported tutorial media', { status })
+          }
+          return content
+        })
+    },
+
     async getReportAttachment(projectCode: string, reportId: number, attachmentId: number): Promise<Blob> {
       ensureReportId(reportId)
       ensureReportId(attachmentId)

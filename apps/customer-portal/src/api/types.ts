@@ -38,6 +38,31 @@ export interface PortalReportDetail extends PortalReportSummary {
   accepted_at: string | null
 }
 
+export interface PortalTutorialSummary {
+  id: number
+  title: string
+  summary: string
+}
+
+export const TUTORIAL_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'video/mp4', 'video/webm'] as const
+
+export interface PortalTutorialStep {
+  id: number
+  title: string
+  body: string
+  media_name: string | null
+  media_type: typeof TUTORIAL_MEDIA_TYPES[number] | null
+}
+
+export interface PortalTutorial extends PortalTutorialSummary {
+  steps: PortalTutorialStep[]
+}
+
+export interface PortalTutorialPage {
+  tutorials: PortalTutorialSummary[]
+  has_more: boolean
+}
+
 export interface PortalDemoProject {
   projectCode: string
   projectName: string
@@ -57,6 +82,9 @@ export interface PortalApi {
   listReports(projectCode: string): Promise<PortalReportSummary[]>
   getReport(projectCode: string, reportId: number): Promise<PortalReportDetail>
   getReportAttachment?(projectCode: string, reportId: number, attachmentId: number): Promise<Blob>
+  listTutorials?(projectCode: string, query: string, page: number): Promise<PortalTutorialPage>
+  getTutorial?(projectCode: string, id: number): Promise<PortalTutorial>
+  getTutorialMedia?(projectCode: string, tutorialId: number, stepId: number): Promise<Blob>
   getReportScreenshot(projectCode: string, reportId: number): Promise<Blob>
   acceptReport(projectCode: string, reportId: number, acceptorName: string): Promise<PortalReportDetail>
 }

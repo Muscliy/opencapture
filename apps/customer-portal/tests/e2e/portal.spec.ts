@@ -70,10 +70,10 @@ test('客户门户主流程：手填项目代号、共用密钥、问题需求�
   await expect(page.getByText('Bugtags 客户门户')).toHaveCount(0)
   await expect(page.locator('.portal-sidebar .brand__sub')).toContainText('demo-project')
   await expect(page.locator('.portal-sidebar')).toBeVisible()
-  await expect(page.locator('.portal-nav__link')).toHaveText(['首页', '问题', '需求', '流程说明'])
+  await expect(page.locator('.portal-nav__link')).toHaveText(['首页', '问题', '需求', '使用教程', '流程说明'])
   await expect(page.getByRole('button', { name: '退出当前项目访问' })).toBeVisible()
   await expect(page.getByText('2 条记录等待验收')).toBeVisible()
-  await expect(page.locator('.entry-card')).toHaveCount(3)
+  await expect(page.locator('.entry-card')).toHaveCount(4)
   const storageAfterLogin = await page.evaluate(() => ({
     local: Object.fromEntries(Object.entries(localStorage)),
     session: Object.fromEntries(Object.entries(sessionStorage)),

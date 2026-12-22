@@ -7,6 +7,7 @@ import IssueWorkspaceView from '@/views/IssueWorkspaceView.vue'
 import MissingLinkView from '@/views/MissingLinkView.vue'
 import ReportDetailView from '@/views/ReportDetailView.vue'
 import ReportListView from '@/views/ReportListView.vue'
+import TutorialsView from '@/views/TutorialsView.vue'
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -33,6 +34,11 @@ export const routes: RouteRecordRaw[] = [
         name: 'portal-requests',
         component: ReportListView,
         props: { reportType: 'request' },
+      },
+      {
+        path: 'tutorials/:tutorialId?',
+        name: 'portal-tutorials',
+        component: TutorialsView,
       },
       {
         path: 'flow',

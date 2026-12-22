@@ -1,3 +1,4 @@
+import { TUTORIAL_MEDIA_TYPES, type PortalTutorial, type PortalTutorialPage, type PortalTutorialSummary } from './types'
 import type {
   AcceptanceStatus,
   PortalProject,
@@ -164,4 +165,40 @@ export function parseReportEnvelope(payload: unknown): PortalReportDetail {
     throw new ResponseFormatError('缺少 report 字段')
   }
   return parseReportDetail(envelope.report)
+}
+
+
+function parseTutorialSummary(value: unknown): PortalTutorialSummary {
+  const tutorial = expectRecord(value, 'tutorial')
+  return {
+    id: expectPositiveInteger(tutorial, 'id'),
+    title: expectNonEmptyString(tutorial, 'title'),
+    summary: expectString(tutorial, 'summary'),
+  }
+}
+
+export function parseTutorialPage(value: unknown): PortalTutorialPage {
+  const envelope = expectRecord(value, 'tutorial page')
+  if (!Array.isArray(envelope.tutorials) || typeof envelope.has_more !== 'boolean') {
+    throw new ResponseFormatError('Invalid tutorial page')
+  }
+  return { tutorials: envelope.tutorials.map(parseTutorialSummary), has_more: envelope.has_more }
+}
+
+export function parseTutorialEnvelope(value: unknown): PortalTutorial {
+  const item = expectRecord(expectRecord(value, 'tutorial envelope').tutorial, 'tutorial')
+  if (!Array.isArray(item.steps)) throw new ResponseFormatError('Invalid tutorial steps')
+  return {
+    ...parseTutorialSummary(item),
+    steps: item.steps.map(raw => {
+      const step = expectRecord(raw, 'tutorial step')
+      return {
+        id: expectPositiveInteger(step, 'id'),
+        title: expectNonEmptyString(step, 'title'),
+        body: expectString(step, 'body'),
+        media_name: expectNullableString(step, 'media_name'),
+        media_type: step.media_type === null ? null : expectEnum(step, 'media_type', TUTORIAL_MEDIA_TYPES),
+      }
+    }),
+  }
 }

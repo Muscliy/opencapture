@@ -99,6 +99,12 @@ const firstPendingRoute = computed(() => {
           <span class="entry-card__meta">处理、验收与关单流程</span>
           <span class="entry-card__arrow" aria-hidden="true"><PortalIcon name="arrow-right" :size="18" /></span>
         </RouterLink>
+        <RouterLink :to="{ name: 'portal-tutorials', params: { projectCode } }" class="entry-card entry-card--flow">
+          <span class="entry-card__icon"><PortalIcon name="book" :size="22" /></span>
+          <span class="entry-card__title">使用教程</span>
+          <span class="entry-card__meta">搜索功能与操作步骤</span>
+          <span class="entry-card__arrow" aria-hidden="true"><PortalIcon name="arrow-right" :size="18" /></span>
+        </RouterLink>
       </nav>
     </template>
   </div>

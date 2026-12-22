@@ -294,12 +294,13 @@ describe('门户首页、列表与流程说明', () => {
     expect(wrapper.text()).toContain('共 6 条记录')
     expect(wrapper.text()).toContain('2 条记录等待验收')
     const cards = wrapper.findAll('.entry-card')
-    expect(cards).toHaveLength(3)
+    expect(cards).toHaveLength(4)
     expect(cards[0]?.text()).toContain('问题')
     expect(cards[0]?.text()).toContain('共 4 条记录')
     expect(cards[1]?.text()).toContain('需求')
     expect(cards[1]?.text()).toContain('共 2 条记录')
     expect(cards[2]?.text()).toContain('流程说明')
+    expect(cards[3]?.text()).toContain('使用教程')
   })
 
   it('问题与需求列表按类型筛选并可切换导航', async () => {
@@ -359,7 +360,7 @@ describe('门户首页、列表与流程说明', () => {
 
     expect(wrapper.find('.portal-sidebar').exists()).toBe(true)
     expect(wrapper.find('.portal-project .brand__sub').text()).toBe('示例项目 · demo-project')
-    expect(wrapper.findAll('.portal-nav__link').map((link) => link.text())).toEqual(['首页', '问题', '需求', '流程说明'])
+    expect(wrapper.findAll('.portal-nav__link').map((link) => link.text())).toEqual(['首页', '问题', '需求', '使用教程', '流程说明'])
     expect(wrapper.find('button[aria-label="退出当前项目访问"]').exists()).toBe(true)
     const issuesItem = wrapper.findAll('.portal-nav__link').find((link) => link.text() === '问题')
     expect(issuesItem?.attributes('tabindex')).toBe('0')

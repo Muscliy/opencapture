@@ -7,6 +7,7 @@ export type PortalIconName =
   | 'bug'
   | 'request'
   | 'flow'
+  | 'book'
   | 'report'
   | 'arrow-left'
   | 'arrow-right'
@@ -42,6 +43,7 @@ const ICON_PATHS: Record<PortalIconName, readonly string[]> = {
     'M10 22h4',
     'M15.1 14c.2-1 .7-1.7 1.4-2.5A4.7 4.7 0 0 0 18 8a6 6 0 0 0-12 0c0 1 .2 2.2 1.5 3.5.8.8 1.2 1.5 1.4 2.5',
   ],
+  book: ['M12 6v14', 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1', 'M12 6c3-2 6-2 9-1v14c-3-1-6-1-9 1'],
   flow: [
     'M6 3v12',
     'M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
