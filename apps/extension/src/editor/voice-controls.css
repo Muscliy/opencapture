@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#bugtags .attachment-field { display: grid; gap: 8px; min-width: 0; }
+#bugtags .attachment-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#bugtags .attachment-heading > label { margin: 0; }
+#bugtags .voice-actions { display: flex; align-items: center; gap: 6px; }
+#bugtags .voice-button {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 30px; margin: 0; padding: 4px 9px; border: 1px solid var(--border-strong, #cdd5df);
+  border-radius: var(--radius-sm, 6px); background: var(--surface-card, white); color: var(--text-strong, #182033);
+  font: inherit; font-size: 12px; line-height: 1.4; white-space: nowrap; cursor: pointer;
+}
+#bugtags .voice-button:hover:enabled { background: var(--surface-hover, #f1f4f8); }
+#bugtags .voice-button:disabled { opacity: .5; cursor: default; }
+#bugtags .voice-button:focus-visible { outline: 2px solid var(--blue-600, #1263b2); outline-offset: 2px; }
+#bugtags .voice-button svg { width: 14px; height: 14px; flex: none; }
+#bugtags .voice-button[hidden], #bugtags .voice-preview[hidden], #bugtags .voice-preview audio[hidden] { display: none; }
+#bugtags [data-voice-stop] { color: var(--danger, #b42318); }
+#bugtags [data-voice-stop]::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: currentColor; }
+#bugtags .voice-preview { min-width: 0; padding: 8px; border-radius: 6px; background: var(--surface-hover, #f1f4f8); }
+#bugtags .voice-preview audio { display: block; width: 100%; height: 36px; }
+#bugtags .voice-status { display: block; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+#bugtags .voice-status:empty { display: none; }
+#bugtags .voice-preview audio:not([hidden]) + .voice-status { margin-top: 6px; }
+#bugtags #reportAttachments { width: 100%; min-width: 0; font: inherit; font-size: 12px; }
+#bugtags #reportAttachments::file-selector-button { min-height: 30px; padding: 4px 9px; margin-right: 8px; border: 1px solid var(--border-strong, #cdd5df); border-radius: var(--radius-sm, 6px); background: var(--surface-card, white); color: inherit; font: inherit; cursor: pointer; }
+#bugtags #attachmentStatus { display: block; color: var(--text-muted, #68788d); font-size: 12px; line-height: 1.5; }
