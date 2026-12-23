@@ -232,10 +232,12 @@ export function createRemotePortal(options: RemotePortalOptions): PortalApi {
       return parseResponse(parseTutorialEnvelope, payload, status)
     },
 
-    async getTutorialMedia(projectCode, tutorialId, stepId) {
+    async getTutorialMedia(projectCode, tutorialId, stepId, imageId) {
       ensureReportId(tutorialId)
       ensureReportId(stepId)
-      return executeRequest(`${projectPath(projectCode)}/tutorials/${tutorialId}/steps/${stepId}/media`,
+      if (imageId !== undefined) ensureReportId(imageId)
+      const query = imageId === undefined ? '' : `?image_id=${imageId}`
+      return executeRequest(`${projectPath(projectCode)}/tutorials/${tutorialId}/steps/${stepId}/media${query}`,
         { accept: TUTORIAL_MEDIA_TYPES.join(', ') }, async (response, status) => {
           if (!response.ok) throw mapHttpError(status, extractErrorCode(parseJsonText(await response.text())))
           const content = await response.blob()

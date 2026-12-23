@@ -60,6 +60,7 @@ export interface PortalTutorialStep {
   body: string
   media_name: string | null
   media_type: typeof TUTORIAL_MEDIA_TYPES[number] | null
+  images: { id: number; name: string }[]
 }
 
 export interface PortalTutorial extends PortalTutorialSummary {
@@ -101,7 +102,7 @@ export interface PortalApi {
   listTutorials?(projectCode: string, query: string, page: number): Promise<PortalTutorialPage>
   getTutorialSeries?(projectCode: string, id: number, page: number): Promise<PortalTutorialSeries>
   getTutorial?(projectCode: string, id: number): Promise<PortalTutorial>
-  getTutorialMedia?(projectCode: string, tutorialId: number, stepId: number): Promise<Blob>
+  getTutorialMedia?(projectCode: string, tutorialId: number, stepId: number, imageId?: number): Promise<Blob>
   getReportScreenshot(projectCode: string, reportId: number): Promise<Blob>
   reopenReport?(projectCode: string, reportId: number, reason: string): Promise<PortalReportDetail>
   acceptReport(projectCode: string, reportId: number, acceptorName: string): Promise<PortalReportDetail>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { usePortalApi } from '@/api/injection'
-import type { PortalTutorial, PortalTutorialSeriesSummary, PortalTutorialStep, PortalTutorialSummary } from '@/api/types'
+import type { PortalTutorial, PortalTutorialSeriesSummary, PortalTutorialSummary } from '@/api/types'
+
+import TutorialSteps from '@/components/TutorialSteps.vue'
 
 const api = usePortalApi()
 const route = useRoute()
@@ -23,18 +25,9 @@ const listLoading = ref(false)
 const detailLoading = ref(false)
 const listError = ref(false)
 const detailError = ref(false)
-const media = ref<Record<number, { url?: string; busy?: boolean; error?: boolean }>>({})
-let mediaRevision = 0
-
 function search() {
   page.value = 1
   query.value = keyword.value.trim()
-}
-
-function clearMedia() {
-  mediaRevision++
-  for (const { url } of Object.values(media.value)) if (url) URL.revokeObjectURL(url)
-  media.value = {}
 }
 
 watch(projectCode, () => {
@@ -80,7 +73,6 @@ watch([projectCode, query, page, seriesId, tutorialId, listRevision], async ([co
 watch([projectCode, tutorialId], async ([code, id], _, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
-  clearMedia()
   detail.value = undefined
   detailError.value = false
   detailLoading.value = !!id
@@ -98,20 +90,6 @@ watch([projectCode, tutorialId], async ([code, id], _, onCleanup) => {
   }
 }, { immediate: true })
 
-async function openMedia(step: PortalTutorialStep) {
-  const id = tutorialId.value
-  if (!id || !api.getTutorialMedia || media.value[step.id]?.busy || media.value[step.id]?.url) return
-  const revision = mediaRevision
-  media.value[step.id] = { busy: true }
-  try {
-    const blob = await api.getTutorialMedia(projectCode.value, id, step.id)
-    if (revision === mediaRevision) media.value[step.id] = { url: URL.createObjectURL(blob) }
-  } catch {
-    if (revision === mediaRevision) media.value[step.id] = { error: true }
-  }
-}
-
-onBeforeUnmount(clearMedia)
 </script>
 
 <template>
@@ -141,24 +119,8 @@ onBeforeUnmount(clearMedia)
           <span v-if="detail.public" class="tutorials__badge">公共</span>
         </div>
         <p v-if="detail.summary" class="tutorials__text">{{ detail.summary }}</p>
-        <ol class="tutorials__steps">
-          <li v-for="step in detail.steps" :key="step.id">
-            <h3>{{ step.title }}</h3>
-            <p v-if="step.body" class="tutorials__text">{{ step.body }}</p>
-            <template v-if="step.media_type">
-              <template v-if="media[step.id]?.url">
-                <video v-if="step.media_type.startsWith('video/')" :src="media[step.id]?.url" controls preload="metadata" :aria-label="step.media_name || step.title" />
-                <a v-else :href="media[step.id]?.url" target="_blank" rel="noopener">
-                  <img :src="media[step.id]?.url" :alt="step.media_name || step.title">
-                </a>
-              </template>
-              <button v-else class="button button--secondary" type="button" :disabled="media[step.id]?.busy" @click="openMedia(step)">
-                {{ media[step.id]?.busy ? '正在加载…' : step.media_type.startsWith('video/') ? '查看视频' : '查看图片' }}
-              </button>
-              <p v-if="media[step.id]?.error" role="alert">媒体加载失败，请重试。</p>
-            </template>
-          </li>
-        </ol>
+        <TutorialSteps :key="`${projectCode}:${detail.id}`" :steps="detail.steps"
+                       :project-code="projectCode" :tutorial-id="detail.id" />
       </article>
     </template>
     <template v-else>
@@ -233,10 +195,6 @@ onBeforeUnmount(clearMedia)
 .tutorials__results a:hover { text-decoration: underline; }
 .tutorials__results a p { margin-top: 4px; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .tutorials__badge { padding: 2px 8px; border: 1px solid var(--color-border); border-radius: 999px; font-size: .8rem; }
-.tutorials__detail, .tutorials__steps li { display: grid; gap: 10px; justify-items: start; }
-.tutorials__steps { padding-inline-start: 24px; margin: 0; width: 100%; }
-.tutorials__steps li { display: list-item; margin: 14px 0; }
-.tutorials__steps li > * + * { margin-top: 8px; }
+.tutorials__detail { display: grid; gap: 10px; justify-items: start; }
 .tutorials__text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.tutorials video, .tutorials img { display: block; width: auto; max-width: 100%; max-height: 520px; border-radius: 6px; }
 </style>

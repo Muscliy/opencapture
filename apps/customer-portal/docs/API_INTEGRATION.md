@@ -264,3 +264,5 @@ mock 模式由 `src/mock/mockPortal.ts` 在浏览器内实现上述接口语义�
 - `GET /tutorials/series/<series_id>?page=<number>` 返回 `series`、有序章节 `tutorials` 和 `has_more`。精确路径代理需同时放行这一接口。
 - `GET /tutorials/<tutorial_id>` 返回教程和有序步骤。章节的 `series` 摘要含所属系列的 ID 和标题，`public` 表示公共内容。
 - `GET /tutorials/<tutorial_id>/steps/<step_id>/media` 返回已授权的图片或视频。
+
+教程步骤可选的 `images` 数组包含按上传顺序排列的附加图片 ID 和文件名。前端向同一步骤的媒体请求加 `?image_id=<id>` 读取指定图片。原有媒体字段仍用于首个图片或视频。

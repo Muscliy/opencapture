@@ -13,6 +13,9 @@ export type PortalIconName =
   | 'arrow-right'
   | 'refresh'
   | 'close'
+  | 'play'
+  | 'image'
+  | 'expand'
   | 'lock'
   | 'check'
   | 'alert'
@@ -55,6 +58,9 @@ const ICON_PATHS: Record<PortalIconName, readonly string[]> = {
   'arrow-right': ['M5 12h14', 'M12 5l7 7-7 7'],
   refresh: ['M21 12a9 9 0 1 1-2.6-6.4', 'M21 3v6h-6'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
+  play: ['M9 5v14l11-7Z'],
+  image: ['M3 4h18v16H3Z', 'M3 15l5-5 4 4 3-3 6 6', 'M16 8h.1'],
+  expand: ['M9 3H3v6', 'M15 3h6v6', 'M3 15v6h6', 'M21 15v6h-6'],
   lock: ['M5 11h14v10H5Z', 'M8 11V7a4 4 0 0 1 8 0v4'],
   check: ['M20 6L9 17l-5-5'],
   alert: [

@@ -217,11 +217,18 @@ export function parseTutorialEnvelope(value: unknown): PortalTutorial {
     ...parseTutorialSummary(item),
     steps: item.steps.map(raw => {
       const step = expectRecord(raw, 'tutorial step')
+      if (step.images !== undefined && !Array.isArray(step.images)) {
+        throw new ResponseFormatError('Invalid tutorial images')
+      }
       return {
         id: expectPositiveInteger(step, 'id'),
         title: expectNonEmptyString(step, 'title'),
         body: expectString(step, 'body'),
         media_name: expectNullableString(step, 'media_name'),
+        images: step.images?.map(value => {
+          const image = expectRecord(value, 'tutorial image')
+          return { id: expectPositiveInteger(image, 'id'), name: expectNonEmptyString(image, 'name') }
+        }) ?? [],
         media_type: step.media_type === null ? null : expectEnum(step, 'media_type', TUTORIAL_MEDIA_TYPES),
       }
     }),

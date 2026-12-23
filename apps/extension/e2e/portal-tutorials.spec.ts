@@ -23,19 +23,25 @@ test('portal can search and view a published tutorial with image and video steps
       await route.fulfill({ json: { tutorials: url.searchParams.get('q') === '筛选条件' ? [tutorial] : [], has_more: false } });
     } else if (url.pathname.endsWith('/tutorials/1')) {
       await route.fulfill({ json: { tutorial: { ...tutorial, steps: [
-        { id: 11, title: '填写筛选条件', body: '打开库存报表。', media_name: 'filter.png', media_type: 'image/png' },
-        { id: 12, title: '导出结果', body: '选择导出格式。', media_name: 'export.mp4', media_type: 'video/mp4' },
+        { id: 11, title: '填写筛选条件', body: '打开库存报表。', media_name: 'filter.png', media_type: 'image/png',
+          images: [{ id: 31, name: 'columns.png' }, { id: 32, name: 'stock.png' }] },
+        { id: 12, title: '导出结果', body: '选择导出格式。', media_name: 'export.webm', media_type: 'video/webm' },
+        ...['确认日期', '检查数量', '保存报表'].map((title, index) => ({
+          id: 13 + index, title, body: '', media_name: null, media_type: null,
+        })),
       ] } } });
     } else if (url.pathname.endsWith('/11/media')) {
       await route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+YjfkAAAAASUVORK5CYII=', 'base64') });
     } else if (url.pathname.endsWith('/12/media')) {
-      await route.fulfill({ contentType: 'video/mp4', body: Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex') });
+      // One second of synthetic blue video.
+      await route.fulfill({ contentType: 'video/webm', body: Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwH/////////EU2bdKtNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEl7AEAAAAAAABoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjIuMTIuMTAyV0GNTGF2ZjYyLjEyLjEwMkSJiECPQAAAAAAAFlSua8iuAQAAAAAAAD/XgQFzxYjpjZdsWmCl55yBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhB3NZQDgkLCBILqBIJqBAlWwhFW5gQESVMNn2HNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjIuMTIuMTAyc3OyY8CLY8WI6Y2XbFpgpednyKFFo4dFTkNPREVSRIeUTGF2YzYyLjI4LjEwMiBsaWJ2cHgfQ7Z12eeBAKO9gQAAgNACAJ0BKiAAIAAARwiFhYiFhIgCAgJ1qgP4AgghCD0A/v9NEv/8WFfxYV/FhX/xYV/8/M7txfzmAKOVgQH0ALEBAAUQrAAYABhYL/QACHAA', 'base64') });
     } else {
       await route.fulfill({ json: { reports: [] } });
     }
   });
 
   const page = await context.newPage();
+  await page.setViewportSize({ width: 1536, height: 900 });
   await page.goto(`chrome-extension://${extensionId}/portal/index.html#/p/guide`);
   await page.getByRole('menuitem', { name: '使用教程' }).click();
   await expect(page.getByText('当前项目暂无已发布的教程。')).toBeVisible();
@@ -44,13 +50,42 @@ test('portal can search and view a published tutorial with image and video steps
   await page.getByRole('link', { name: /导出库存/ }).click();
   await expect(page.getByRole('heading', { name: '导出库存' })).toBeVisible();
   await expect(page.getByText('选择导出格式。')).toBeVisible();
-  expect(requests.some(url => url.endsWith('/media'))).toBe(false);
-  await page.getByRole('button', { name: '查看图片' }).click();
-  const image = page.getByRole('img', { name: 'filter.png' });
+  const steps = page.getByRole('list', { name: '教程步骤' }).getByRole('listitem');
+  await expect(steps).toHaveCount(5);
+  const desktopTops = await steps.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
+  expect(desktopTops.slice(0, 4)).toEqual(Array(4).fill(desktopTops[0]));
+  expect(desktopTops[4]).toBeGreaterThan(desktopTops[0]!);
+  expect(requests.some(url => url.includes('/steps/12/media'))).toBe(false);
+  const imageCard = page.getByRole('button', { name: /查看图片 · 填写筛选条件/ });
+  await expect(imageCard.getByRole('img')).toBeVisible();
+  await imageCard.click();
+  const dialog = page.getByRole('dialog', { name: '填写筛选条件' });
+  const image = dialog.getByRole('img', { name: 'filter.png' });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
-  await page.getByRole('button', { name: '查看视频' }).click();
-  await expect(page.locator('video[controls]')).toHaveAttribute('src', /^blob:/);
+  await dialog.getByRole('button', { name: '下一个媒体' }).click();
+  await expect(dialog.getByRole('img', { name: 'columns.png' })).toBeVisible();
+  await dialog.getByRole('button', { name: '下一个媒体' }).click();
+  await expect(dialog.getByRole('img', { name: 'stock.png' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '下一个媒体' })).toBeDisabled();
+  expect(requests.some(url => url.endsWith('image_id=31'))).toBe(true);
+  expect(requests.some(url => url.endsWith('image_id=32'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(imageCard).toBeFocused();
+
+  const videoCard = page.getByRole('button', { name: /查看视频 · 导出结果/ });
+  await videoCard.click();
+  const videoDialog = page.getByRole('dialog', { name: '导出结果' });
+  const player = videoDialog.locator('video[controls]');
+  await expect(player).toHaveAttribute('src', /^blob:/);
+  await expect.poll(() => player.evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThan(1);
+  await videoDialog.getByRole('button', { name: '关闭预览' }).click();
+  await expect(videoDialog).not.toBeVisible();
+  await expect(videoCard).toBeFocused();
+  await page.setViewportSize({ width: 420, height: 800 });
+  const narrowTops = await steps.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
+  expect(narrowTops[1]).toBeGreaterThan(narrowTops[0]!);
   await page.getByRole('link', { name: '返回教程列表' }).click();
   await expect(page.getByRole('searchbox', { name: '搜索教程' })).toHaveValue('筛选条件');
   expect(requests.some(url => url.includes('/tutorials/1/steps/12/media'))).toBe(true);
