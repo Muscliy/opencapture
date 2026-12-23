@@ -41,10 +41,15 @@ export interface PortalReportDetail extends PortalReportSummary {
   reopened_at?: string | null
 }
 
-export interface PortalTutorialSummary {
+export interface PortalTutorialSeriesSummary {
   id: number
   title: string
   summary: string
+  public: boolean
+}
+
+export interface PortalTutorialSummary extends PortalTutorialSeriesSummary {
+  series: Pick<PortalTutorialSeriesSummary, 'id' | 'title'> | null
 }
 
 export const TUTORIAL_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'video/mp4', 'video/webm'] as const
@@ -61,9 +66,17 @@ export interface PortalTutorial extends PortalTutorialSummary {
   steps: PortalTutorialStep[]
 }
 
-export interface PortalTutorialPage {
+export interface PortalTutorialChapters {
   tutorials: PortalTutorialSummary[]
   has_more: boolean
+}
+
+export interface PortalTutorialPage extends PortalTutorialChapters {
+  series: PortalTutorialSeriesSummary[]
+}
+
+export interface PortalTutorialSeries extends PortalTutorialChapters {
+  series: PortalTutorialSeriesSummary
 }
 
 export interface PortalDemoProject {
@@ -86,6 +99,7 @@ export interface PortalApi {
   getReport(projectCode: string, reportId: number): Promise<PortalReportDetail>
   getReportAttachment?(projectCode: string, reportId: number, attachmentId: number): Promise<Blob>
   listTutorials?(projectCode: string, query: string, page: number): Promise<PortalTutorialPage>
+  getTutorialSeries?(projectCode: string, id: number, page: number): Promise<PortalTutorialSeries>
   getTutorial?(projectCode: string, id: number): Promise<PortalTutorial>
   getTutorialMedia?(projectCode: string, tutorialId: number, stepId: number): Promise<Blob>
   getReportScreenshot(projectCode: string, reportId: number): Promise<Blob>

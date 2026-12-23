@@ -60,6 +60,7 @@ export function describePortalError(error: unknown, context: PortalErrorContext 
   if (!isPortalApiError(error)) {
     return '操作失败，请稍后重试。'
   }
+  if (error.code === 'project_not_configured') return '项目尚未配置，请联系管理员。'
   if (error.code === 'storage_unavailable' || error.code === 'service_unavailable') {
     return 'OS 系统暂时无法处理请求，请稍后重试。'
   }

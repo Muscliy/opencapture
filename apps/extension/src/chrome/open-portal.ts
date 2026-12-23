@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { restorePortalEntry } from './portal-entry-session';
+import { PROJECT_NOT_CONFIGURED_MESSAGE, restorePortalEntry } from './portal-entry-session';
 /** The legacy portal website URL is deliberately not used by this entry. */
 export async function openPortal(showError: (message: string) => void): Promise<boolean> {
   try {
@@ -9,9 +9,10 @@ export async function openPortal(showError: (message: string) => void): Promise<
     if (route) {
       try { await restorePortalEntry(bugtagsSettings?.server, code, bugtagsSettings); }
       catch (error) {
-        showError(error instanceof Error && error.message.startsWith('服务器未允许') ? error.message
-          : error instanceof Error && error.message.startsWith('项目授权') ? error.message
-          : '门户自动登录失败，请检查服务器连接后重试');
+        const message = error instanceof Error ? error.message : '';
+        const known = message === PROJECT_NOT_CONFIGURED_MESSAGE
+          || message.startsWith('服务器未允许') || message.startsWith('项目授权');
+        showError(known ? message : '门户自动登录失败，请检查服务器连接后重试');
         return false;
       }
     }

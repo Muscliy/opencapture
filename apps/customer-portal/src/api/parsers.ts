@@ -1,4 +1,4 @@
-import { TUTORIAL_MEDIA_TYPES, type PortalTutorial, type PortalTutorialPage, type PortalTutorialSummary } from './types'
+import { TUTORIAL_MEDIA_TYPES, type PortalTutorial, type PortalTutorialPage, type PortalTutorialSummary, type PortalTutorialSeries, type PortalTutorialSeriesSummary } from './types'
 import type {
   AcceptanceStatus,
   PortalProject,
@@ -171,21 +171,43 @@ export function parseReportEnvelope(payload: unknown): PortalReportDetail {
 }
 
 
-function parseTutorialSummary(value: unknown): PortalTutorialSummary {
-  const tutorial = expectRecord(value, 'tutorial')
+function parseSeriesSummary(value: unknown): PortalTutorialSeriesSummary {
+  const item = expectRecord(value, 'tutorial summary')
   return {
-    id: expectPositiveInteger(tutorial, 'id'),
-    title: expectNonEmptyString(tutorial, 'title'),
-    summary: expectString(tutorial, 'summary'),
+    id: expectPositiveInteger(item, 'id'),
+    title: expectNonEmptyString(item, 'title'),
+    summary: expectString(item, 'summary'),
+    public: item.public === true,
   }
 }
 
-export function parseTutorialPage(value: unknown): PortalTutorialPage {
-  const envelope = expectRecord(value, 'tutorial page')
+function parseTutorialSummary(value: unknown): PortalTutorialSummary {
+  const item = expectRecord(value, 'tutorial')
+  const series = item.series == null ? null : expectRecord(item.series, 'parent series')
+  return {
+    ...parseSeriesSummary(item),
+    series: series && { id: expectPositiveInteger(series, 'id'), title: expectNonEmptyString(series, 'title') },
+  }
+}
+
+function parseChapters(envelope: Record<string, unknown>) {
   if (!Array.isArray(envelope.tutorials) || typeof envelope.has_more !== 'boolean') {
     throw new ResponseFormatError('Invalid tutorial page')
   }
   return { tutorials: envelope.tutorials.map(parseTutorialSummary), has_more: envelope.has_more }
+}
+
+export function parseTutorialPage(value: unknown): PortalTutorialPage {
+  const envelope = expectRecord(value, 'tutorial page')
+  if (envelope.series !== undefined && !Array.isArray(envelope.series)) {
+    throw new ResponseFormatError('Invalid tutorial series list')
+  }
+  return { ...parseChapters(envelope), series: envelope.series?.map(parseSeriesSummary) ?? [] }
+}
+
+export function parseTutorialSeries(value: unknown): PortalTutorialSeries {
+  const envelope = expectRecord(value, 'tutorial series')
+  return { ...parseChapters(envelope), series: parseSeriesSummary(envelope.series) }
 }
 
 export function parseTutorialEnvelope(value: unknown): PortalTutorial {

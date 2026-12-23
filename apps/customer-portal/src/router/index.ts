@@ -36,6 +36,11 @@ export const routes: RouteRecordRaw[] = [
         props: { reportType: 'request' },
       },
       {
+        path: 'tutorials/series/:seriesId',
+        name: 'portal-tutorial-series',
+        component: TutorialsView,
+      },
+      {
         path: 'tutorials/:tutorialId?',
         name: 'portal-tutorials',
         component: TutorialsView,

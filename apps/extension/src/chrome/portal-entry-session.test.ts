@@ -73,3 +73,13 @@ it('rejects a saved profile key when the portal is targeting a different project
   expect(get).not.toHaveBeenCalled();
   expect(request).not.toHaveBeenCalled();
 });
+
+it('reports an unconfigured project for both stored sessions and project-key login', async () => {
+  const { request } = setup();
+  const denied = () => new Response('{"error":"project_not_configured"}', { status: 403 });
+  request.mockImplementationOnce(denied);
+  await expect(restorePortalEntry('http://127.0.0.1:18923', 'synthetic')).rejects.toThrow('项目尚未配置');
+  request.mockResolvedValueOnce(new Response('{"error":"session_required"}', { status: 401 }))
+    .mockImplementationOnce(denied);
+  await expect(restorePortalEntry('http://127.0.0.1:18923', 'synthetic')).rejects.toThrow('项目尚未配置');
+});

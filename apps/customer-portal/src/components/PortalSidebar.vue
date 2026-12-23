@@ -32,7 +32,7 @@ const NAV_ITEMS: ReadonlyArray<{ name: string; label: string; icon: PortalIconNa
 ]
 
 const activeName = computed(() => {
-  const name = String(route.name ?? '')
+  const name = route.name === 'portal-tutorial-series' ? 'portal-tutorials' : String(route.name ?? '')
   return NAV_ITEMS.some((item) => item.name === name) ? name : ''
 })
 

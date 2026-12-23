@@ -255,3 +255,12 @@ mock 模式由 `src/mock/mockPortal.ts` 在浏览器内实现上述接口语义�
 10. **门户截图接口**：OS 系统已实现 `GET .../reports/{report_id}/screenshot`；5173 真实登录后的真实 PNG 复验待授权会话，mock 截图仍为合成图，remote 单元/拦截验证不能替代真实登录联调。
 11. **安全与滥用防护**：失败鉴权限流、密钥/会话值不写入日志、验收接口幂等/并发控制；确认所有上报是否都始终存在截图及缺失时的展示方式。
 12. **真实联调验证**：HTTP 5173 根入口两步流程、无演示回退、无 HTTPS/18444 重定向、任意项目代号门户 v1 代理、匿名/错误密钥/Origin/Host/限流校验已实测；隔离合法夹具已用真实 19.0.1.4.3 隔离库与独立 Chrome 验证 localhost HTTP Secure Cookie 登录、刷新、重开、退出与撤销；真实雅博登录成功、Cookie 恢复、浏览器重开、退出、过期/撤销及真实 OSS 截图/验收关单的浏览器复验待有效授权密钥或会话（不读取/回显、重置、轮换或伪造），此前主机 `127.0.0.1` Cookie 不会跨到 `localhost`，需在 `http://localhost:5173/` 首次重新登录。
+
+## 使用教程
+
+以下路径沿用项目门户会话。新登录或恢复现有会话时，若凭据有效但门户项目未关联可用的 OS 系统项目，服务端返回 `403 project_not_configured`，页面提示联系管理员。
+
+- `GET /tutorials?q=<keyword>&page=<number>` 返回 `series`、`tutorials` 和 `has_more`。首页仅返回系列和独立教程，搜索也返回匹配的章节。
+- `GET /tutorials/series/<series_id>?page=<number>` 返回 `series`、有序章节 `tutorials` 和 `has_more`。精确路径代理需同时放行这一接口。
+- `GET /tutorials/<tutorial_id>` 返回教程和有序步骤。章节的 `series` 摘要含所属系列的 ID 和标题，`public` 表示公共内容。
+- `GET /tutorials/<tutorial_id>/steps/<step_id>/media` 返回已授权的图片或视频。

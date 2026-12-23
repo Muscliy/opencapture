@@ -3,13 +3,14 @@ import { openPortal } from './open-portal';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function mockChrome(settings?: unknown) {
+function mockChrome(settings?: unknown, token?: string) {
   const create = vi.fn(async () => ({ id: 1 }));
   const get = vi.fn(async () => ({ bugtagsSettings: settings }));
   vi.stubGlobal('chrome', {
     runtime: { getURL: (path: string) => `chrome-extension://test/${path}` },
     tabs: { create },
-    storage: { local: { get } },
+    permissions: { contains: async () => !!token },
+    storage: { local: { get }, session: { get: async () => ({ bugtagsToken: token }) } },
   });
   return { create, get };
 }
@@ -49,4 +50,15 @@ it.each(['storage', 'tabs'])('reports %s failure without an unhandled rejection'
   expect(await openPortal(error)).toBe(false);
   expect(error).toHaveBeenCalledWith('无法打开门户，请重新加载扩展后重试');
   if (source === 'storage') expect(create).not.toHaveBeenCalled();
+});
+
+it('shows the configuration error at the Clipper entry and keeps the portal closed', async () => {
+  const { create } = mockChrome({ projectCode: 'synthetic', server: 'http://127.0.0.1:18923' }, 'a'.repeat(43));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(
+    new Response('{"error":"project_not_configured"}', { status: 403 }),
+  ));
+  const error = vi.fn();
+  expect(await openPortal(error)).toBe(false);
+  expect(error).toHaveBeenCalledWith('项目尚未配置，请联系管理员。');
+  expect(create).not.toHaveBeenCalled();
 });

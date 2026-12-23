@@ -7,6 +7,7 @@ import {
   parseSessionEnvelope,
   parseTutorialEnvelope,
   parseTutorialPage,
+  parseTutorialSeries,
 } from './parsers'
 import type {
   PortalApi,
@@ -216,6 +217,13 @@ export function createRemotePortal(options: RemotePortalOptions): PortalApi {
       const params = new URLSearchParams({ q: query, page: String(page) })
       const { payload, status } = await request(`${projectPath(projectCode)}/tutorials?${params}`)
       return parseResponse(parseTutorialPage, payload, status)
+    },
+
+    async getTutorialSeries(projectCode, id, page) {
+      ensureReportId(id)
+      const params = new URLSearchParams({ page: String(page) })
+      const { payload, status } = await request(`${projectPath(projectCode)}/tutorials/series/${id}?${params}`)
+      return parseResponse(parseTutorialSeries, payload, status)
     },
 
     async getTutorial(projectCode, id) {
